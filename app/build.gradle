@@ -39,7 +39,7 @@ android {
         release {
             minifyEnabled false
             shrinkResources false
-            signingConfig (keystorePath != null && !keystorePath.trim().isEmpty()) ? signingConfigs.release : signingConfigs.debug
+            signingConfig = (keystorePath != null && !keystorePath.trim().isEmpty()) ? signingConfigs.release : signingConfigs.debug
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
