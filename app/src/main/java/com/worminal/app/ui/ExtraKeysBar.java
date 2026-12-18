@@ -163,8 +163,6 @@ public final class ExtraKeysBar {
         button.setMinimumHeight(0);
         button.setInsetTop(0);
         button.setInsetBottom(0);
-        button.setInsetLeft(0);
-        button.setInsetRight(0);
         button.setPadding(padH, padV, padH, padV);
         button.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(

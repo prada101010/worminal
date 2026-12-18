@@ -590,8 +590,6 @@ public class MainActivity extends AppCompatActivity implements SessionManager.Li
             tab.setMinimumHeight(0);
             tab.setInsetTop(0);
             tab.setInsetBottom(0);
-            tab.setInsetLeft(0);
-            tab.setInsetRight(0);
             tab.setPadding(dp(12), dp(4), dp(12), dp(4));
             tab.setStrokeWidth(0);
             boolean selected = ws == current;

@@ -685,8 +685,4 @@ public class DistroActivity extends AppCompatActivity implements InstallManager.
         }
     }
 
-    private void runOnUiThread(Runnable r) {
-        if (Looper.myLooper() == Looper.getMainLooper()) r.run();
-        else main.post(r);
-    }
 }
