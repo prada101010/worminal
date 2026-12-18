@@ -243,4 +243,13 @@
     <string name="key_slash">/</string>
     <string name="key_dash">-</string>
     <string name="key_pipe">|</string>
+    <string name="key_up_description">Up arrow</string>
+    <string name="key_down_description">Down arrow</string>
+    <string name="key_left_description">Left arrow</string>
+    <string name="key_right_description">Right arrow</string>
+    <string name="key_page_up_description">Page up</string>
+    <string name="key_page_down_description">Page down</string>
+    <string name="key_state_locked">Locked</string>
+    <string name="key_state_once">On for the next key</string>
+    <string name="key_state_off">Off</string>
 </resources>

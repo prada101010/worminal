@@ -2,6 +2,8 @@ package com.worminal.app.ui;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -74,8 +76,6 @@ public final class ExtraKeysBar {
     private final Map<Mod, MaterialButton> modButtons = new EnumMap<>(Mod.class);
     private final List<MaterialButton> buttons = new ArrayList<>();
     private LinearLayout row;
-    private final int padH;
-    private final int padV;
 
     public ExtraKeysBar(Context context, LinearLayout container, TerminalView terminalView, Host host) {
         this.context = context;
@@ -83,8 +83,6 @@ public final class ExtraKeysBar {
         this.terminalView = terminalView;
         this.host = host;
         for (Mod m : Mod.values()) states.put(m, new ModState());
-        padH = dp(1);
-        padV = dp(4);
         build();
     }
 
@@ -118,12 +116,13 @@ public final class ExtraKeysBar {
         keyboard.setIconResource(R.drawable.ic_keyboard);
         keyboard.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_START);
         keyboard.setIconPadding(0);
-        keyboard.setContentDescription(context.getString(R.string.keyboard));
+        keyboard.setIconSize(dp(20));
+        keyboard.setContentDescription(context.getString(R.string.action_toggle_keyboard));
         keyboard.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
             host.onKeyboardToggle();
         });
         row.addView(keyboard);
+        sizeKeys();
         refreshTheme();
     }
 
@@ -148,7 +147,6 @@ public final class ExtraKeysBar {
     private void addModifier(int labelRes, Mod mod) {
         MaterialButton button = makeButton(context.getString(labelRes));
         button.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
             states.get(mod).toggle();
             updateModifierButton(mod);
         });
@@ -164,8 +162,20 @@ public final class ExtraKeysBar {
 
     private void addKey(String label, int keyCode) {
         MaterialButton button = makeButton(label);
+        int description = 0;
+        switch (keyCode) {
+            case KeyEvent.KEYCODE_DPAD_UP: description = R.string.key_up_description; break;
+            case KeyEvent.KEYCODE_DPAD_DOWN: description = R.string.key_down_description; break;
+            case KeyEvent.KEYCODE_DPAD_LEFT: description = R.string.key_left_description; break;
+            case KeyEvent.KEYCODE_DPAD_RIGHT: description = R.string.key_right_description; break;
+            case KeyEvent.KEYCODE_PAGE_UP: description = R.string.key_page_up_description; break;
+            case KeyEvent.KEYCODE_PAGE_DOWN: description = R.string.key_page_down_description; break;
+        }
+        if (description != 0) button.setContentDescription(context.getString(description));
+        if (keyCode >= KeyEvent.KEYCODE_DPAD_UP && keyCode <= KeyEvent.KEYCODE_DPAD_RIGHT) {
+            button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f);
+        }
         button.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
             sendKey(keyCode);
         });
         row.addView(button);
@@ -176,53 +186,77 @@ public final class ExtraKeysBar {
             com.google.android.material.R.attr.materialButtonOutlinedStyle);
         button.setText(label);
         button.setAllCaps(false);
-        button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
-        button.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+        button.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        button.setLetterSpacing(0.02f);
         button.setSingleLine(true);
-        androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(button, 8, 12, 1,
-            TypedValue.COMPLEX_UNIT_SP);
+        button.setIncludeFontPadding(false);
+        button.setStateListAnimator(null);
+        button.setElevation(0);
+        button.setCornerRadius(dp(8));
+        button.setStrokeWidth(0);
         button.setMinWidth(0);
         button.setMinimumWidth(0);
         button.setMinHeight(0);
         button.setMinimumHeight(0);
-        button.setInsetTop(0);
-        button.setInsetBottom(0);
-        button.setPadding(padH, padV, padH, padV);
+        button.setInsetTop(dp(3));
+        button.setInsetBottom(dp(3));
+        button.setPadding(dp(2), 0, dp(2), 0);
         button.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-            0, dp(40), 1f);
-        lp.setMarginEnd(dp(2));
+            0, dp(48), 1f);
         button.setLayoutParams(lp);
         buttons.add(button);
         return button;
+    }
+
+    private void sizeKeys() {
+        int width = dp(44);
+        int height = dp(48);
+        for (MaterialButton button : buttons) {
+            width = Math.max(width, (int) Math.ceil(button.getPaint().measureText(button.getText().toString())) + dp(12));
+            Paint.FontMetrics metrics = button.getPaint().getFontMetrics();
+            height = Math.max(height, (int) Math.ceil(metrics.bottom - metrics.top) + dp(16));
+        }
+        /* Large system fonts scroll horizontally instead of shrinking the labels. */
+        container.setMinimumWidth(width * 8 + container.getPaddingLeft() + container.getPaddingRight());
+        for (MaterialButton button : buttons) {
+            button.getLayoutParams().height = height;
+        }
+    }
+
+    private ColorStateList interactionColors(int normal, int feedback) {
+        return new ColorStateList(new int[][] {
+            {android.R.attr.state_pressed}, {android.R.attr.state_focused},
+            {android.R.attr.state_hovered}, {}
+        }, new int[] {feedback, feedback, feedback, normal});
+    }
+
+    private void styleKey(MaterialButton button, boolean active) {
+        int foreground = active ? ThemeManager.colorOnPrimary(context) : ThemeManager.colorOnSurface(context);
+        int feedbackForeground = active ? foreground : ThemeManager.colorOnPrimaryContainer(context);
+        int background = active ? ThemeManager.colorPrimary(context) : Color.TRANSPARENT;
+        int feedbackBackground = active ? background : ThemeManager.colorPrimaryContainer(context);
+        button.setBackgroundTintList(interactionColors(background, feedbackBackground));
+        button.setTextColor(interactionColors(foreground, feedbackForeground));
+        button.setIconTint(interactionColors(foreground, feedbackForeground));
+        button.setRippleColor(ColorStateList.valueOf(Color.TRANSPARENT));
     }
 
     private void updateModifierButton(Mod mod) {
         MaterialButton button = modButtons.get(mod);
         if (button == null) return;
         ModState state = states.get(mod);
-        int bg;
-        int fg;
-        if (state.active) {
-            bg = ThemeManager.colorPrimary(context);
-            fg = ThemeManager.colorOnPrimary(context);
-            button.setStrokeWidth(0);
-        } else {
-            bg = ThemeManager.colorSurfaceContainerHigh(context);
-            fg = ThemeManager.colorOnSurface(context);
-            button.setStrokeWidth(dp(1));
-            button.setStrokeColor(ColorStateList.valueOf(ThemeManager.colorOutlineVariant(context)));
-        }
-        button.setBackgroundTintList(ColorStateList.valueOf(bg));
-        button.setTextColor(fg);
+        styleKey(button, state.active);
         button.setSelected(state.active);
+        button.setPaintFlags(state.locked ? button.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG
+            : button.getPaintFlags() & ~Paint.UNDERLINE_TEXT_FLAG);
+        androidx.core.view.ViewCompat.setStateDescription(button, context.getString(state.locked
+            ? R.string.key_state_locked : state.active ? R.string.key_state_once : R.string.key_state_off));
     }
 
     public void refreshTheme() {
         for (Mod mod : Mod.values()) updateModifierButton(mod);
-        int normalBg = ThemeManager.colorSurfaceContainerHigh(context);
-        int normalFg = ThemeManager.colorOnSurface(context);
-        int stroke = ThemeManager.colorOutlineVariant(context);
         for (MaterialButton button : buttons) {
             boolean isModifier = false;
             for (MaterialButton modButton : modButtons.values()) {
@@ -232,11 +266,7 @@ public final class ExtraKeysBar {
                 }
             }
             if (isModifier) continue;
-            button.setBackgroundTintList(ColorStateList.valueOf(normalBg));
-            button.setTextColor(normalFg);
-            button.setIconTint(ColorStateList.valueOf(normalFg));
-            button.setStrokeWidth(dp(1));
-            button.setStrokeColor(ColorStateList.valueOf(stroke));
+            styleKey(button, false);
         }
     }
 
