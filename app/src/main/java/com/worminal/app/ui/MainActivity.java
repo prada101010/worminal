@@ -581,6 +581,8 @@ public class MainActivity extends AppCompatActivity implements SessionManager.Li
             tab.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
             tab.setSingleLine(true);
             tab.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            tab.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            tab.setLetterSpacing(0.01f);
             tab.setMaxWidth(dp(180));
             tab.setMinWidth(0);
             tab.setMinimumWidth(0);
@@ -590,13 +592,28 @@ public class MainActivity extends AppCompatActivity implements SessionManager.Li
             tab.setInsetBottom(0);
             tab.setPadding(dp(12), dp(4), dp(12), dp(4));
             tab.setStrokeWidth(0);
+            tab.setCornerRadius(dp(14));
+            tab.setStateListAnimator(null);
             boolean selected = ws == current;
-            tab.setBackgroundTintList(ColorStateList.valueOf(selected
+            int normalBackground = selected
                 ? ThemeManager.colorPrimaryContainer(this)
-                : ThemeManager.colorSurfaceContainerHigh(this)));
-            tab.setTextColor(selected
+                : ThemeManager.colorSurfaceContainerHigh(this);
+            int pressedBackground = selected
+                ? ThemeManager.colorPrimary(this)
+                : ThemeManager.colorPrimaryContainer(this);
+            int normalForeground = selected
                 ? ThemeManager.colorOnPrimaryContainer(this)
-                : ThemeManager.colorOnSurface(this));
+                : ThemeManager.colorOnSurface(this);
+            int pressedForeground = selected
+                ? ThemeManager.colorOnPrimary(this)
+                : ThemeManager.colorOnPrimaryContainer(this);
+            tab.setBackgroundTintList(new ColorStateList(new int[][] {
+                {android.R.attr.state_pressed}, {}
+            }, new int[] {pressedBackground, normalBackground}));
+            tab.setTextColor(new ColorStateList(new int[][] {
+                {android.R.attr.state_pressed}, {}
+            }, new int[] {pressedForeground, normalForeground}));
+            tab.setRippleColor(ColorStateList.valueOf(android.graphics.Color.TRANSPARENT));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.setMarginEnd(dp(6));

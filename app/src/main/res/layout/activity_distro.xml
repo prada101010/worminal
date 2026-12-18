@@ -13,6 +13,7 @@
 
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/toolbar_distro"
+            style="@style/Worminal.Toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
             android:background="?attr/colorSurface"
@@ -178,7 +179,7 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_install_ref"
-                    style="@style/Widget.Material3.Button.TonalButton"
+                    style="@style/Worminal.TonalButton"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
@@ -200,7 +201,7 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_import_file"
-                    style="@style/Widget.Material3.Button.TonalButton"
+                    style="@style/Worminal.TonalButton"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/import_file" />
@@ -226,7 +227,7 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_install_url"
-                    style="@style/Widget.Material3.Button.TonalButton"
+                    style="@style/Worminal.TonalButton"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
@@ -326,7 +327,7 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_cancel_install"
-                    style="@style/Widget.Material3.Button.TextButton"
+                    style="@style/Worminal.TextButton"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_gravity="end"
