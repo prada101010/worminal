@@ -284,12 +284,12 @@ public final class RootfsInstaller {
         FileUtilsX.deleteRecursively(staging);
         FileUtilsX.mkdirs(staging);
         try {
-            report(cb, context.getString(com.worminal.app.R.string.progress_extracting), archive.getName(), true, 50);
+            report(cb, context.getString(com.worminal.app.R.string.progress_extracting, "").trim(), archive.getName(), true, 50);
             final int[] last = {0};
             TarExtractor.extract(archive, staging, (bytes, path) -> {
                 String p = path == null ? "" : path;
                 if (p.length() > 90) p = "…" + p.substring(p.length() - 89);
-                report(cb, context.getString(com.worminal.app.R.string.progress_extracting),
+                report(cb, context.getString(com.worminal.app.R.string.progress_extracting, "").trim(),
                     FileUtilsX.humanBytes(bytes) + (p.isEmpty() ? "" : "  •  " + p), true, 500);
             }, cancel);
             if (cancel.isCancelled()) throw new ParallelDownloader.CancelledException();
