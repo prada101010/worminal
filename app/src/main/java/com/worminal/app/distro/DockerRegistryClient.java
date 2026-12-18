@@ -54,10 +54,12 @@ public final class DockerRegistryClient {
     private DockerRegistryClient() {}
 
     public static String getToken(String apiRepo) throws IOException {
-        String scope = URLEncoder.encode("repository:" + apiRepo + ":pull", "UTF-8");
+        String scope = URLEncoder.encode("repository:" + repository(apiRepo) + ":pull", "UTF-8");
         Map<String, String> headers = new LinkedHashMap<>();
         headers.put("Accept", "application/json");
-        String body = Http.getString(AUTH_URL + scope, headers);
+        String authUrl = apiRepo.startsWith("cgr.dev/")
+            ? "https://cgr.dev/token?service=cgr.dev&scope=" : AUTH_URL;
+        String body = Http.getString(authUrl + scope, headers);
         try {
             JSONObject json = new JSONObject(body);
             String token = json.optString("token", "");
@@ -72,7 +74,7 @@ public final class DockerRegistryClient {
     }
 
     private static JSONObject fetchManifestJson(String apiRepo, String reference, String token, String accept) throws IOException {
-        String url = REGISTRY + apiRepo + "/manifests/" + reference;
+        String url = registry(apiRepo) + repository(apiRepo) + "/manifests/" + reference;
         Map<String, String> headers = new LinkedHashMap<>();
         headers.put("Authorization", "Bearer " + token);
         headers.put("Accept", accept);
@@ -169,7 +171,15 @@ public final class DockerRegistryClient {
     }
 
     public static String blobUrl(String apiRepo, String digest) {
-        return REGISTRY + apiRepo + "/blobs/" + digest;
+        return registry(apiRepo) + repository(apiRepo) + "/blobs/" + digest;
+    }
+
+    private static String repository(String apiRepo) {
+        return apiRepo.startsWith("cgr.dev/") ? apiRepo.substring("cgr.dev/".length()) : apiRepo;
+    }
+
+    private static String registry(String apiRepo) {
+        return apiRepo.startsWith("cgr.dev/") ? "https://cgr.dev/v2/" : REGISTRY;
     }
 
     public static Map<String, String> authHeaders(String token) {

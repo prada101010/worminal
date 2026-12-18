@@ -51,7 +51,16 @@ public final class RootfsInstaller {
     public static DistroManager.Distro installDocker(Context context, String id, String displayName,
                                                     DockerRef ref, Callback cb,
                                                     ParallelDownloader.CancelSignal cancel) throws IOException {
+        return installDocker(context, id, displayName, ref, false, cb, cancel);
+    }
+
+    public static DistroManager.Distro installDocker(Context context, String id, String displayName,
+                                                    DockerRef ref, boolean update, Callback cb,
+                                                    ParallelDownloader.CancelSignal cancel) throws IOException {
         final String safeId = FileUtilsX.sanitizeId(id);
+        File live = WorminalDirs.rootfs(context, safeId);
+        DistroManager.Distro existing = new DistroManager(context).get(safeId);
+        if (update && existing == null) throw new IOException("This distro is no longer installed");
         report(cb, context.getString(com.worminal.app.R.string.progress_fetching_manifest), ref.displayRef(), true, 0);
         if (cancel.isCancelled()) throw new ParallelDownloader.CancelledException();
 
@@ -180,13 +189,18 @@ public final class RootfsInstaller {
             report(cb, context.getString(com.worminal.app.R.string.progress_preparing), "", true, 955);
             if (cancel.isCancelled()) throw new ParallelDownloader.CancelledException();
             prepareRootfs(context, staging);
+            report(cb, context.getString(com.worminal.app.R.string.progress_preserving_files), "", true, 970);
+            ImageUpdate.record(staging, cancel::isCancelled);
+            if (update) ImageUpdate.preserve(live, staging, cancel::isCancelled);
+            com.worminal.app.runtime.GuestShell.find(staging);
             if (cancel.isCancelled()) throw new ParallelDownloader.CancelledException();
-            File finalDir = commitRootfs(context, staging, safeId);
+            ImageUpdate.commit(staging, live, update);
+            File finalDir = live;
             long size = FileUtilsX.directorySize(finalDir);
             boolean musl = detectMusl(finalDir) || DistroManager.isKnownMuslRepo(ref.apiRepo);
             report(cb, context.getString(com.worminal.app.R.string.progress_success_title, displayName), "", false, 1000);
             return new DistroManager.Distro(safeId, displayName, ref.displayRef(), musl,
-                System.currentTimeMillis(), size);
+                update ? existing.installedAt : System.currentTimeMillis(), size);
         } catch (IOException e) {
             throw e;
         } catch (Throwable t) {

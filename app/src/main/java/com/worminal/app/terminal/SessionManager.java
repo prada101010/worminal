@@ -116,12 +116,15 @@ public final class SessionManager {
     public synchronized boolean isDistroRunning(String distroId) {
         if (distroId == null) return false;
         for (WormSession ws : sessions) {
-            if (distroId.equals(ws.distroId) && !ws.exited && ws.session.isRunning()) return true;
+            if (distroId.equals(ws.distroId) && !ws.exited) return true;
         }
         return false;
     }
 
     public synchronized WormSession createSession(DistroManager.Distro distro, ProotRuntime.SessionSpec spec) {
+        if (com.worminal.app.distro.InstallManager.get(appContext).isBusy(distro.id)) {
+            throw new IllegalStateException(appContext.getString(R.string.distro_update_busy));
+        }
         ThemeManager.installTerminalPalette(appContext);
         String base = distro.name == null || distro.name.isEmpty() ? distro.id : distro.name;
         Set<String> used = new HashSet<>();

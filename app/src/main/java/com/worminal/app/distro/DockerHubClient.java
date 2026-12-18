@@ -77,6 +77,7 @@ public final class DockerHubClient {
     }
 
     public String iconUrl(String apiRepo) throws IOException {
+        if (apiRepo.startsWith("cgr.dev/")) return null;
         return catalogIcons(apiRepo).get(apiRepo);
     }
 

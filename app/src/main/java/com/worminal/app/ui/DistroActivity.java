@@ -184,11 +184,11 @@ public class DistroActivity extends AppCompatActivity implements InstallManager.
                 d.id.equals(activeId) ? getString(R.string.active) : d.family(),
                 d.ref,
                 getString(R.string.installed_meta, d.family(), FileUtilsX.humanBytes(d.sizeBytes), formatDate(d.installedAt)),
-                getString(R.string.open), getString(R.string.delete));
+                getString(R.string.open), getString(R.string.distro_options));
             Runnable open = () -> openDistroAndFinish(d.id);
             card.setOnClickListener(v -> open.run());
             card.findViewById(R.id.distro_action).setOnClickListener(v -> open.run());
-            card.findViewById(R.id.distro_secondary).setOnClickListener(v -> confirmDelete(d));
+            card.findViewById(R.id.distro_secondary).setOnClickListener(v -> showDistroOptions(d));
             installedContainer.addView(card);
         }
         renderCurated();
@@ -203,11 +203,11 @@ public class DistroActivity extends AppCompatActivity implements InstallManager.
             String badge = c.family();
             bindCard(card, c.ref, null, c.name, badge, c.ref, c.description,
                 installed != null ? getString(R.string.open) : getString(R.string.install),
-                installed != null ? getString(R.string.reinstall) : null);
+                installed != null ? getString(R.string.distro_options) : null);
             if (installed != null) {
                 card.setOnClickListener(v -> openDistroAndFinish(c.id));
                 card.findViewById(R.id.distro_action).setOnClickListener(v -> openDistroAndFinish(c.id));
-                card.findViewById(R.id.distro_secondary).setOnClickListener(v -> confirmReinstallCurated(c));
+                card.findViewById(R.id.distro_secondary).setOnClickListener(v -> showDistroOptions(installed));
             } else {
                 card.setOnClickListener(v -> startInstallCurated(c));
                 card.findViewById(R.id.distro_action).setOnClickListener(v -> startInstallCurated(c));
@@ -297,6 +297,10 @@ public class DistroActivity extends AppCompatActivity implements InstallManager.
     }
 
     private void confirmDelete(DistroManager.Distro d) {
+        if (InstallManager.get(this).isRunning()) {
+            Toast.makeText(this, R.string.distro_update_busy, Toast.LENGTH_LONG).show();
+            return;
+        }
         if (isDistroRunning(d.id)) {
             Toast.makeText(this, getString(R.string.delete_distro_running, d.name), Toast.LENGTH_LONG).show();
             return;
@@ -310,6 +314,7 @@ public class DistroActivity extends AppCompatActivity implements InstallManager.
     }
 
     private void deleteDistro(DistroManager.Distro d) {
+        if (InstallManager.get(this).isRunning()) return;
         if (isDistroRunning(d.id)) {
             Toast.makeText(this, getString(R.string.delete_distro_running, d.name), Toast.LENGTH_LONG).show();
             return;
@@ -319,6 +324,7 @@ public class DistroActivity extends AppCompatActivity implements InstallManager.
             File dir = WorminalDirs.rootfs(getApplicationContext(), d.id);
             boolean deleted = FileUtilsX.deleteRecursively(dir);
             boolean left = dir.exists();
+            if (!left) FileUtilsX.deleteRecursively(com.worminal.app.distro.ImageUpdate.previous(dir));
             main.post(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 if (left) {
@@ -335,6 +341,10 @@ public class DistroActivity extends AppCompatActivity implements InstallManager.
     }
 
     private void openDistroAndFinish(String distroId) {
+        if (InstallManager.get(this).isBusy(distroId)) {
+            Toast.makeText(this, R.string.distro_update_busy, Toast.LENGTH_LONG).show();
+            return;
+        }
         distroManager.setActive(distroId);
         Intent main = new Intent(this, MainActivity.class);
         main.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
@@ -581,9 +591,69 @@ public class DistroActivity extends AppCompatActivity implements InstallManager.
             updateProgressOverlay(im.getState());
             return;
         }
+        DistroManager.Distro existing = distroManager.get(id);
+        if (existing != null) {
+            confirmUpdate(existing);
+            return;
+        }
         if (im.startDocker(id, displayName, ref)) {
             updateProgressOverlay(im.getState());
         }
+    }
+
+    private void showDistroOptions(DistroManager.Distro distro) {
+        List<String> labels = new ArrayList<>();
+        List<Runnable> actions = new ArrayList<>();
+        if (dockerIconRef(distro.ref) != null) {
+            labels.add(getString(R.string.update_image));
+            actions.add(() -> confirmUpdate(distro));
+        }
+        if (com.worminal.app.distro.ImageUpdate.previous(WorminalDirs.rootfs(this, distro.id)).isDirectory()) {
+            labels.add(getString(R.string.restore_image));
+            actions.add(() -> confirmRestore(distro));
+        }
+        labels.add(getString(R.string.delete));
+        actions.add(() -> confirmDelete(distro));
+        new MaterialAlertDialogBuilder(this).setTitle(distro.name)
+            .setItems(labels.toArray(new String[0]), (dialog, which) -> actions.get(which).run())
+            .setNegativeButton(R.string.cancel, null).show();
+    }
+
+    private boolean canUpdate(DistroManager.Distro distro) {
+        if (isDistroRunning(distro.id)) {
+            Toast.makeText(this, getString(R.string.update_distro_running, distro.name), Toast.LENGTH_LONG).show();
+            return false;
+        }
+        if (InstallManager.get(this).isRunning()) {
+            updateProgressOverlay(InstallManager.get(this).getState());
+            return false;
+        }
+        return true;
+    }
+
+    private void confirmUpdate(DistroManager.Distro distro) {
+        if (!canUpdate(distro)) return;
+        File root = WorminalDirs.rootfs(this, distro.id);
+        int message = com.worminal.app.distro.ImageUpdate.hasBaseline(root)
+            ? R.string.update_image_message : R.string.update_image_legacy_message;
+        new MaterialAlertDialogBuilder(this).setTitle(getString(R.string.update_image_title, distro.name))
+            .setMessage(message)
+            .setPositiveButton(R.string.update_image, (dialog, which) -> {
+                if (!canUpdate(distro)) return;
+                InstallManager.get(this).startDocker(distro.id, distro.name, DockerRef.parse(distro.ref), true);
+                updateProgressOverlay(InstallManager.get(this).getState());
+            }).setNegativeButton(R.string.cancel, null).show();
+    }
+
+    private void confirmRestore(DistroManager.Distro distro) {
+        if (!canUpdate(distro)) return;
+        new MaterialAlertDialogBuilder(this).setTitle(R.string.restore_image)
+            .setMessage(R.string.restore_image_message)
+            .setPositiveButton(R.string.restore_image, (dialog, which) -> {
+                if (!canUpdate(distro)) return;
+                InstallManager.get(this).restore(distro);
+                updateProgressOverlay(InstallManager.get(this).getState());
+            }).setNegativeButton(R.string.cancel, null).show();
     }
 
     private void startInstallUrl(String id, String displayName, String url) {

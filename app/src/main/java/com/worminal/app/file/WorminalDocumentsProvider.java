@@ -138,6 +138,9 @@ public class WorminalDocumentsProvider extends DocumentsProvider {
                 relRaw = documentId.substring(colon + 1);
             }
             if (distroId.isEmpty()) throw new FileNotFoundException("Invalid distro document id");
+            if (com.worminal.app.distro.InstallManager.get(context).isBusy(distroId)) {
+                throw new FileNotFoundException(context.getString(com.worminal.app.R.string.distro_update_busy));
+            }
             DistroManager manager = new DistroManager(context);
             DistroManager.Distro distro = manager.get(distroId);
             if (distro == null) throw new FileNotFoundException("Unknown distro: " + distroId);

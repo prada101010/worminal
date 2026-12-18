@@ -580,6 +580,8 @@ public class MainActivity extends AppCompatActivity implements SessionManager.Li
             tab.setAllCaps(false);
             tab.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
             tab.setSingleLine(true);
+            tab.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            tab.setMaxWidth(dp(180));
             tab.setMinWidth(0);
             tab.setMinimumWidth(0);
             tab.setMinHeight(0);

@@ -49,7 +49,7 @@
     <string name="search_hint">Search images, such as debian or python</string>
     <string name="search">Search</string>
     <string name="section_docker_ref">Docker image or Hub link</string>
-    <string name="docker_ref_sub">Enter an image and tag, such as debian:stable-slim, or paste a hub.docker.com link. The image must support your device\'s architecture.</string>
+    <string name="docker_ref_sub">Enter an image and tag, such as debian:stable-slim or cgr.dev/chainguard/wolfi-base:latest. Docker Hub links also work. The image must support your device\'s architecture.</string>
     <string name="docker_ref_hint">debian:stable-slim</string>
     <string name="pull_image">Pull image</string>
     <string name="section_import">Import rootfs</string>
@@ -120,7 +120,7 @@
     <string name="pref_blink_cursor">Blinking cursor</string>
     <string name="pref_keep_screen_on">Keep screen on</string>
     <string name="pref_extra_keys">Show extra keys</string>
-    <string name="pref_extra_keys_sub">Add ESC, CTRL, ALT, FN, arrows, TAB and other terminal keys above the keyboard.</string>
+    <string name="pref_extra_keys_sub">Show terminal keys above the keyboard. PGUP sits above PGDN, with arrow keys beside them.</string>
     <string name="section_network">Network</string>
     <string name="pref_turbo">Network turbo</string>
     <string name="pref_turbo_sub">Download image layers over several connections. Keep the CPU and Wi-Fi awake while Worminal runs in the background. You can also allow unrestricted battery use below.</string>
@@ -230,4 +230,17 @@
     <string name="delete_rootfs_failed">Could not delete the distro\'s files.</string>
     <string name="tags_empty">Docker Hub returned no tags.</string>
     <string name="session_runtime_unavailable">Could not prepare the terminal.</string>
+    <string name="distro_options">Manage</string>
+    <string name="update_image">Update image</string>
+    <string name="update_image_title">Update %1$s?</string>
+    <string name="update_image_message">Download the latest image for this tag. Your added and changed files stay in place, including files outside /root. Local changes take priority if the image changes the same file.\n\nWorminal keeps the previous filesystem so you can restore it. The update needs space for both copies. Your shared home folder stays available.</string>
+    <string name="update_image_legacy_message">This install has no record of its original image files. To keep your data safe, Worminal will keep all existing files and only add missing files from the new image. Existing system files will stay at their current version.\n\nA copy of the previous filesystem will be kept for restore. Your shared home folder stays available.</string>
+    <string name="restore_image">Restore previous image</string>
+    <string name="restore_image_message">Switch back to the filesystem saved before the last update. Your current filesystem is kept so you can switch back again. Your shared home folder stays as it is.</string>
+    <string name="update_distro_running">Close sessions using %1$s before updating or restoring it.</string>
+    <string name="distro_update_busy">Wait for the current install, update or restore to finish.</string>
+    <string name="progress_preserving_files">Preparing image files…</string>
+    <string name="key_slash">/</string>
+    <string name="key_dash">-</string>
+    <string name="key_pipe">|</string>
 </resources>

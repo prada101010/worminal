@@ -11,8 +11,8 @@ android {
         minSdk 26
         /* PRoot needs execution from private app storage. */
         targetSdk 28
-        versionCode 1
-        versionName "1.0.0"
+        versionCode Integer.parseInt(System.getenv("WORMINAL_VERSION_CODE") ?: "2")
+        versionName "1.1.0"
 
         vectorDrawables {
             useSupportLibrary true
@@ -35,11 +35,12 @@ android {
         debug {
             applicationIdSuffix ""
             versionNameSuffix "-debug"
+            if (keystorePath != null && !keystorePath.trim().isEmpty()) signingConfig signingConfigs.release
         }
         release {
             minifyEnabled false
             shrinkResources false
-            signingConfig = (keystorePath != null && !keystorePath.trim().isEmpty()) ? signingConfigs.release : signingConfigs.debug
+            signingConfig signingConfigs.release
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }

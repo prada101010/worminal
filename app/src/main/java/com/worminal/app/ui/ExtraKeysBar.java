@@ -18,6 +18,8 @@ import com.worminal.app.R;
 import com.worminal.app.util.ThemeManager;
 
 import java.util.EnumMap;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 public final class ExtraKeysBar {
@@ -71,6 +73,8 @@ public final class ExtraKeysBar {
     private final Host host;
     private final Map<Mod, ModState> states = new EnumMap<>(Mod.class);
     private final Map<Mod, MaterialButton> modButtons = new EnumMap<>(Mod.class);
+    private final List<MaterialButton> buttons = new ArrayList<>();
+    private LinearLayout row;
     private final int padH;
     private final int padV;
 
@@ -80,8 +84,8 @@ public final class ExtraKeysBar {
         this.terminalView = terminalView;
         this.host = host;
         for (Mod m : Mod.values()) states.put(m, new ModState());
-        padH = dp(9);
-        padV = dp(6);
+        padH = dp(1);
+        padV = dp(4);
         build();
     }
 
@@ -93,29 +97,58 @@ public final class ExtraKeysBar {
     private void build() {
         container.removeAllViews();
         modButtons.clear();
+        buttons.clear();
+        newRow();
         addKey(context.getString(R.string.key_esc), KeyEvent.KEYCODE_ESCAPE);
-        addModifier(R.string.key_ctrl, Mod.CTRL);
-        addModifier(R.string.key_alt, Mod.ALT);
-        addModifier(R.string.key_fn, Mod.FN);
-        addModifier(R.string.key_shift, Mod.SHIFT);
-        addKey(context.getString(R.string.key_tab), KeyEvent.KEYCODE_TAB);
+        addText(R.string.key_slash, "/");
+        addText(R.string.key_dash, "-");
+        addText(R.string.key_pipe, "|");
         addKey(context.getString(R.string.key_home), KeyEvent.KEYCODE_MOVE_HOME);
         addKey(context.getString(R.string.key_up), KeyEvent.KEYCODE_DPAD_UP);
         addKey(context.getString(R.string.key_end), KeyEvent.KEYCODE_MOVE_END);
         addKey(context.getString(R.string.key_pgup), KeyEvent.KEYCODE_PAGE_UP);
+        newRow();
+        addKey(context.getString(R.string.key_tab), KeyEvent.KEYCODE_TAB);
+        addModifier(R.string.key_ctrl, Mod.CTRL);
+        addModifier(R.string.key_alt, Mod.ALT);
         addKey(context.getString(R.string.key_left), KeyEvent.KEYCODE_DPAD_LEFT);
         addKey(context.getString(R.string.key_down), KeyEvent.KEYCODE_DPAD_DOWN);
         addKey(context.getString(R.string.key_right), KeyEvent.KEYCODE_DPAD_RIGHT);
         addKey(context.getString(R.string.key_pgdn), KeyEvent.KEYCODE_PAGE_DOWN);
-        addKey(context.getString(R.string.key_ins), KeyEvent.KEYCODE_INSERT);
-        addKey(context.getString(R.string.key_del), KeyEvent.KEYCODE_FORWARD_DEL);
-        MaterialButton keyboard = makeButton(context.getString(R.string.keyboard));
+        MaterialButton keyboard = makeButton("");
+        keyboard.setIconResource(R.drawable.ic_keyboard);
+        keyboard.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_START);
+        keyboard.setIconPadding(0);
+        keyboard.setContentDescription(context.getString(R.string.keyboard));
         keyboard.setOnClickListener(v -> {
             v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
             host.onKeyboardToggle();
         });
-        container.addView(keyboard);
+        row.addView(keyboard);
+        newRow();
+        addModifier(R.string.key_fn, Mod.FN);
+        addModifier(R.string.key_shift, Mod.SHIFT);
+        addKey(context.getString(R.string.key_ins), KeyEvent.KEYCODE_INSERT);
+        addKey(context.getString(R.string.key_del), KeyEvent.KEYCODE_FORWARD_DEL);
         refreshTheme();
+    }
+
+    private void newRow() {
+        row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        container.addView(row, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    }
+
+    private void addText(int label, String value) {
+        MaterialButton button = makeButton(context.getString(label));
+        button.setOnClickListener(v -> {
+            if (terminalView.mTermSession != null) {
+                terminalView.mTermSession.write((isAltActive() ? "\u001b" : "") + value);
+            }
+            consumeOneShot();
+        });
+        row.addView(button);
     }
 
     private void addModifier(int labelRes, Mod mod) {
@@ -132,7 +165,7 @@ public final class ExtraKeysBar {
             return true;
         });
         modButtons.put(mod, button);
-        container.addView(button);
+        row.addView(button);
     }
 
     private void addKey(String label, int keyCode) {
@@ -141,7 +174,7 @@ public final class ExtraKeysBar {
             v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
             sendKey(keyCode);
         });
-        container.addView(button);
+        row.addView(button);
     }
 
     private MaterialButton makeButton(String label) {
@@ -152,6 +185,8 @@ public final class ExtraKeysBar {
         button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
         button.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         button.setSingleLine(true);
+        androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(button, 8, 12, 1,
+            TypedValue.COMPLEX_UNIT_SP);
         button.setMinWidth(0);
         button.setMinimumWidth(0);
         button.setMinHeight(0);
@@ -161,9 +196,10 @@ public final class ExtraKeysBar {
         button.setPadding(padH, padV, padH, padV);
         button.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.setMarginEnd(dp(4));
+            0, dp(40), 1f);
+        lp.setMarginEnd(dp(2));
         button.setLayoutParams(lp);
+        buttons.add(button);
         return button;
     }
 
@@ -193,10 +229,7 @@ public final class ExtraKeysBar {
         int normalBg = ThemeManager.colorSurfaceContainerHigh(context);
         int normalFg = ThemeManager.colorOnSurface(context);
         int stroke = ThemeManager.colorOutlineVariant(context);
-        for (int i = 0; i < container.getChildCount(); i++) {
-            View child = container.getChildAt(i);
-            if (!(child instanceof MaterialButton)) continue;
-            MaterialButton button = (MaterialButton) child;
+        for (MaterialButton button : buttons) {
             boolean isModifier = false;
             for (MaterialButton modButton : modButtons.values()) {
                 if (modButton == button) {
@@ -207,6 +240,7 @@ public final class ExtraKeysBar {
             if (isModifier) continue;
             button.setBackgroundTintList(ColorStateList.valueOf(normalBg));
             button.setTextColor(normalFg);
+            button.setIconTint(ColorStateList.valueOf(normalFg));
             button.setStrokeWidth(dp(1));
             button.setStrokeColor(ColorStateList.valueOf(stroke));
         }

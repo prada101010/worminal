@@ -119,10 +119,8 @@ public final class ProotRuntime {
         if (!rootfs.isDirectory()) {
             throw new IOException("Root filesystem is missing for " + distro.name);
         }
-        String guestShell = findGuestShell(rootfs);
-        if (guestShell == null) {
-            throw new IOException("No /bin/sh or /bin/bash found in " + distro.name);
-        }
+        GuestShell shell = GuestShell.find(rootfs);
+        String guestShell = shell.path;
 
         File prefix = WorminalDirs.prefix(context);
         File proot = WorminalDirs.prootBin(context);
@@ -158,8 +156,7 @@ public final class ProotRuntime {
         argList.add("--bind=" + home.getAbsolutePath() + ":/root");
         argList.add("--bind=" + tmp.getAbsolutePath() + ":/tmp");
         argList.add("--bind=" + shm.getAbsolutePath() + ":/dev/shm");
-        argList.add(guestShell);
-        argList.add("-l");
+        argList.addAll(shell.arguments);
 
         java.util.List<String> envList = new java.util.ArrayList<>();
         envList.add("LD_LIBRARY_PATH=" + libDir.getAbsolutePath());
@@ -180,15 +177,6 @@ public final class ProotRuntime {
 
         return new SessionSpec(prootPath, home.getAbsolutePath(),
             argList.toArray(new String[0]), envList.toArray(new String[0]), guestShell);
-    }
-
-    private static String findGuestShell(File rootfs) {
-        String[] candidates = {"/bin/bash", "/usr/bin/bash", "/bin/sh", "/usr/bin/sh"};
-        for (String c : candidates) {
-            File f = new File(rootfs, c.substring(1));
-            if (f.isFile()) return c;
-        }
-        return null;
     }
 
     private static String readSmallFile(File file) {

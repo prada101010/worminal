@@ -35,6 +35,7 @@ public final class InstallManager {
 
     public static final class State {
         public boolean running;
+        public String distroId;
         public String title;
         public String distroName;
         public String status;
@@ -76,6 +77,7 @@ public final class InstallManager {
         State s = state;
         State copy = new State();
         copy.running = s.running;
+        copy.distroId = s.distroId;
         copy.title = s.title;
         copy.distroName = s.distroName;
         copy.status = s.status;
@@ -109,13 +111,17 @@ public final class InstallManager {
     }
 
     public boolean startDocker(final String id, final String displayName, final DockerRef ref) {
-        if (!begin(displayName)) return false;
+        return startDocker(id, displayName, ref, false);
+    }
+
+    public boolean startDocker(final String id, final String displayName, final DockerRef ref, boolean update) {
+        if (!begin(displayName, id)) return false;
         executor.execute(() -> {
             DistroManager.Distro result = null;
             boolean cancelled = false;
             String error = null;
             try {
-                result = RootfsInstaller.installDocker(appContext, id, displayName, ref,
+                result = RootfsInstaller.installDocker(appContext, id, displayName, ref, update,
                     (status, detail, indeterminate, permille) -> publishProgress(displayName, status, detail, indeterminate, permille),
                     cancelFlag::get);
                 register(result);
@@ -131,7 +137,7 @@ public final class InstallManager {
     }
 
     public boolean startUrl(final String id, final String displayName, final String url) {
-        if (!begin(displayName)) return false;
+        if (!begin(displayName, id)) return false;
         executor.execute(() -> {
             DistroManager.Distro result = null;
             boolean cancelled = false;
@@ -176,7 +182,7 @@ public final class InstallManager {
     }
 
     public boolean startArchive(final String id, final String displayName, final String sourceLabel, final Uri uri) {
-        if (!begin(displayName)) return false;
+        if (!begin(displayName, id)) return false;
         executor.execute(() -> {
             DistroManager.Distro result = null;
             boolean cancelled = false;
@@ -228,12 +234,41 @@ public final class InstallManager {
         return true;
     }
 
-    private boolean begin(String displayName) {
+    public boolean isBusy(String distroId) {
+        State s = state;
+        return s.running && distroId != null && distroId.equals(s.distroId);
+    }
+
+    public boolean restore(DistroManager.Distro distro) {
+        if (!begin(distro.name, distro.id)) return false;
+        executor.execute(() -> {
+            String error = null;
+            DistroManager.Distro result = null;
+            try {
+                if (cancelFlag.get()) throw new ParallelDownloader.CancelledException();
+                ImageUpdate.restore(WorminalDirs.rootfs(appContext, distro.id));
+                distro.sizeBytes = FileUtilsX.directorySize(WorminalDirs.rootfs(appContext, distro.id));
+                register(distro);
+                result = distro;
+            } catch (ParallelDownloader.CancelledException ce) {
+                error = null;
+            } catch (Throwable e) {
+                error = friendlyError(e);
+            }
+            finish(result, cancelFlag.get(), error);
+        });
+        return true;
+    }
+
+    private boolean begin(String displayName, String distroId) {
+        synchronized (com.worminal.app.terminal.SessionManager.getInstance()) {
+        if (com.worminal.app.terminal.SessionManager.getInstance().isDistroRunning(distroId)) return false;
         synchronized (lock) {
             if (state.running) return false;
             cancelFlag.set(false);
             State s = new State();
             s.running = true;
+            s.distroId = distroId;
             s.title = appContext.getString(R.string.progress_title);
             s.distroName = displayName;
             s.status = appContext.getString(R.string.progress_fetching_manifest);
@@ -241,6 +276,7 @@ public final class InstallManager {
             s.indeterminate = true;
             s.permille = 0;
             state = s;
+        }
         }
         mainHandler.post(() -> {
             Listener l = listener;
@@ -302,6 +338,7 @@ public final class InstallManager {
         State s = state;
         State copy = new State();
         copy.running = s.running;
+        copy.distroId = s.distroId;
         copy.title = s.title;
         copy.distroName = s.distroName;
         copy.status = s.status;

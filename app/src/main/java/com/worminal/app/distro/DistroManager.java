@@ -102,7 +102,10 @@ public final class DistroManager {
             "A community distro compatible with RHEL, using glibc and long-term support. The minimal image includes microdnf."),
         new Curated("alpine", "Alpine Linux",
             "alpine:latest", true,
-            "A small distro using musl and the apk package manager. Programs that require glibc will not run natively.")
+            "A small distro using musl and the apk package manager. Programs that require glibc will not run natively."),
+        new Curated("wolfi", "Wolfi",
+            "cgr.dev/chainguard/wolfi-base:latest", false,
+            "Chainguard\'s Wolfi base image, using glibc and apk. Downloaded from cgr.dev.")
     ));
 
     private final Context context;
@@ -124,6 +127,9 @@ public final class DistroManager {
                 if (o == null) continue;
                 Distro d = Distro.fromJson(o);
                 if (d.id == null || d.id.isEmpty()) continue;
+                if (!InstallManager.get(context).isBusy(d.id)) {
+                    ImageUpdate.recover(WorminalDirs.rootfs(context, d.id));
+                }
                 if (!WorminalDirs.rootfs(context, d.id).isDirectory()) continue;
                 list.add(d);
             }

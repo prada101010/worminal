@@ -38,7 +38,9 @@ public final class DockerRef {
         String value = input.trim();
         if (value.isEmpty()) throw new IllegalArgumentException("Empty input");
 
-        if (value.startsWith("http://") || value.startsWith("https://")) {
+        if (value.startsWith("https://cgr.dev/")) {
+            value = value.substring("https://".length());
+        } else if (value.startsWith("http://") || value.startsWith("https://")) {
             return parseHubUrl(value);
         }
 
