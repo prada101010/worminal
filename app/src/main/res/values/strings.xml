@@ -1,0 +1,229 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Worminal</string>
+    <string name="provider_label">Worminal Storage</string>
+    <string name="app_tagline">Lightweight Linux terminal. No root required.</string>
+
+    <!-- Main / onboarding -->
+    <string name="welcome_title">Welcome to Worminal</string>
+    <string name="welcome_message">A lightweight Linux terminal that runs entirely without root. Your home folder is shared with Android file managers through Worminal Home.</string>
+    <string name="install_default_distro">Install Debian (glibc) — recommended</string>
+    <string name="choose_other_distro">Choose another distro or import rootfs</string>
+    <string name="welcome_hint">Debian is the default because it uses glibc, so most Linux software works out of the box. Alpine (musl) is also available for very small installs.</string>
+    <string name="state_preparing">Preparing Worminal…</string>
+    <string name="state_starting_shell">Starting %1$s…</string>
+    <string name="state_overlay_title_starting">Getting your terminal ready</string>
+    <string name="state_overlay_title_preparing">Preparing runtime</string>
+
+    <!-- Toolbar / drawer -->
+    <string name="menu">Menu</string>
+    <string name="new_session">New session</string>
+    <string name="distros">Distros</string>
+    <string name="settings">Settings</string>
+    <string name="share_terminal">Share terminal</string>
+    <string name="open_home">Open Worminal Home</string>
+    <string name="drawer_sessions">SESSIONS</string>
+    <string name="drawer_no_sessions">No sessions yet</string>
+    <string name="drawer_footer">Worminal %1$s • no root • glibc default</string>
+    <string name="action_toggle_keyboard">Toggle keyboard</string>
+    <string name="action_toggle_extra_keys">Show or hide extra keys</string>
+    <string name="action_distros">Distros</string>
+    <string name="action_settings">Settings</string>
+
+    <!-- Sessions -->
+    <string name="session_default_name">%1$s</string>
+    <string name="session_numbered_name">%1$s (%2$d)</string>
+    <string name="session_exited">Session finished</string>
+    <string name="session_rename_title">Rename session</string>
+    <string name="session_close_title">Close session?</string>
+    <string name="session_close_message">The running process in “%1$s” will be stopped.</string>
+    <string name="session_new_title">New session</string>
+    <string name="max_sessions_reached">Maximum of %1$d sessions reached.</string>
+
+    <!-- Distro screen -->
+    <string name="distro_title">Distros &amp; Rootfs</string>
+    <string name="section_installed">INSTALLED</string>
+    <string name="section_recommended">RECOMMENDED DISTROS</string>
+    <string name="section_recommended_sub">Debian is the default because it uses glibc. Images are pulled directly from Docker Hub and unpacked on-device.</string>
+    <string name="section_search_docker">SEARCH DOCKER HUB</string>
+    <string name="search_hint">Search images (e.g. debian, ubuntu, python)</string>
+    <string name="search">Search</string>
+    <string name="section_docker_ref">DOCKER REFERENCE OR HUB LINK</string>
+    <string name="docker_ref_sub">Use an image reference like debian:stable-slim, ubuntu:24.04, or a hub.docker.com link. Images must support this device\'s architecture.</string>
+    <string name="docker_ref_hint">e.g. debian:stable-slim</string>
+    <string name="pull_image">Pull image</string>
+    <string name="section_import">IMPORT ROOTFS</string>
+    <string name="import_sub">Import a local rootfs archive (.tar, .tar.gz, .tgz, .tar.xz, .tar.zst) or paste a direct download URL. Archives are extracted entirely on-device.</string>
+    <string name="import_file">Import local archive</string>
+    <string name="direct_url_hint">https://example.com/rootfs.tar.gz</string>
+    <string name="download_install">Download &amp; install</string>
+    <string name="distro_info_title">How it works</string>
+    <string name="distro_info_text">• Debian, Ubuntu, Fedora, Kali, Rocky and Alma use glibc. Alpine uses musl.\n• Your home folder is /root inside every distro and appears as “Worminal Home” in file managers.\n• Root filesystems and the shared home stay in Worminal\'s private storage; no root or SD-card permission is needed.</string>
+    <string name="installed_empty">No distro installed yet. Install Debian below to get started.</string>
+    <string name="install">Install</string>
+    <string name="reinstall">Reinstall</string>
+    <string name="open">Open</string>
+    <string name="delete">Delete</string>
+    <string name="active">ACTIVE</string>
+    <string name="glibc">glibc</string>
+    <string name="musl">musl</string>
+    <string name="official">Official</string>
+    <string name="community">Community</string>
+    <string name="search_empty">No images found.</string>
+    <string name="search_error">Search failed: %1$s</string>
+    <string name="tags_loading">Loading tags for %1$s…</string>
+    <string name="tags_title">Choose a tag for %1$s</string>
+    <string name="tags_error">Could not load tags. Try installing the latest tag? (%1$s)</string>
+    <string name="install_latest">Install :latest</string>
+    <string name="ref_empty">Enter a Docker reference or link first.</string>
+    <string name="ref_invalid">Invalid reference: %1$s</string>
+    <string name="url_empty">Enter a rootfs URL first.</string>
+    <string name="url_invalid">Enter a valid http:// or https:// URL.</string>
+    <string name="importing_file">Preparing archive…</string>
+    <string name="progress_title">Installing distro</string>
+    <string name="progress_fetching_manifest">Resolving image manifest…</string>
+    <string name="progress_downloading_layer">Downloading layer %1$d of %2$d…</string>
+    <string name="progress_extracting_layer">Extracting layer %1$d of %2$d… %3$s</string>
+    <string name="progress_preparing">Preparing rootfs…</string>
+    <string name="progress_downloading">Downloading %1$s…</string>
+    <string name="progress_extracting">Extracting rootfs… %1$s</string>
+    <string name="progress_success_title">%1$s is ready</string>
+    <string name="progress_success_message">The distro was installed and activated. Open the terminal now?</string>
+    <string name="open_terminal">Open terminal</string>
+    <string name="stay_here">Stay here</string>
+    <string name="cancel">Cancel</string>
+    <string name="install_failed_title">Installation failed</string>
+    <string name="install_cancelled">Installation cancelled.</string>
+    <string name="install_failed">Installation failed: %1$s</string>
+    <string name="delete_distro_title">Delete %1$s?</string>
+    <string name="delete_distro_message">This removes the root filesystem from Worminal. Your shared home folder (Worminal Home) is not deleted. Packages and files outside /root will be lost.</string>
+    <string name="delete_distro_running">Close sessions using %1$s before deleting it.</string>
+    <string name="distro_deleted">%1$s deleted.</string>
+    <string name="cannot_delete_last_session">Cannot delete distro while its session is running.</string>
+    <string name="no_installed">Install a distro first.</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="section_appearance">APPEARANCE</string>
+    <string name="pref_theme">Theme</string>
+    <string name="theme_system">Follow system</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="pref_palette">Terminal colors</string>
+    <string name="palette_material">Material You</string>
+    <string name="palette_classic">Classic</string>
+    <string name="pref_amoled">AMOLED black terminal background</string>
+    <string name="pref_amoled_sub">Pure black background for OLED screens when using a dark theme.</string>
+    <string name="section_terminal">TERMINAL</string>
+    <string name="pref_font_size">Font size</string>
+    <string name="pref_font_preview">root@worminal:~# echo \"Hello, Linux!\"</string>
+    <string name="pref_blink_cursor">Blinking cursor</string>
+    <string name="pref_keep_screen_on">Keep screen on</string>
+    <string name="pref_extra_keys">Show extra keys row</string>
+    <string name="pref_extra_keys_sub">ESC, CTRL, ALT, FN, arrows, TAB and other terminal keys above the keyboard.</string>
+    <string name="section_network">NETWORK TURBO</string>
+    <string name="pref_turbo">Maximum network performance</string>
+    <string name="pref_turbo_sub">Keeps a foreground service running, holds a high-performance Wi-Fi lock and partial wake lock, and uses multi-connection downloads for rootfs layers. Also exempts Worminal from battery optimization when you allow it.</string>
+    <string name="pref_battery_button">Allow background / disable battery optimization</string>
+    <string name="pref_battery_granted">Battery optimization: unrestricted (good for downloads)</string>
+    <string name="pref_battery_denied">Battery optimization: still optimized by Android</string>
+    <string name="pref_network_info">Tip: while a terminal session is open, keep the notification visible to keep downloads fast and sessions alive.</string>
+    <string name="battery_dialog_title">Battery optimization</string>
+    <string name="battery_dialog_message">Android may slow down or stop long downloads and background sessions. Choose “Allow” on the next screen so Worminal can run unrestricted. If the direct prompt is unavailable, open the battery optimization list and select Worminal → Don\'t optimize.</string>
+    <string name="battery_dialog_allow">Allow</string>
+    <string name="battery_dialog_list">Open optimization list</string>
+    <string name="section_storage">FILE MANAGER ACCESS</string>
+    <string name="storage_title">Worminal Home</string>
+    <string name="storage_description">Your terminal home (/root) is shared across all distros. It is exposed through Android\'s Storage Access Framework as “Worminal Home”, so file managers can browse, edit, save, rename and delete files. In file managers such as Files by Google, Material Files, or MiXplorer, choose “Add storage” → Worminal, or open it below.</string>
+    <string name="open_home_button">Open Worminal Home</string>
+    <string name="pick_folder_button">Open folder picker (SAF)</string>
+    <string name="home_unavailable">No file manager found to open Worminal Home.</string>
+    <string name="section_about">ABOUT</string>
+    <string name="about_text">Worminal %1$s\nA super-lightweight, rootless Linux terminal for Android.\n\nBuilt with the Termux terminal emulator/view, proot, and a pure-Java OCI/Docker layer extractor. Default distro: Debian (glibc).\n\nHome folder: private app storage exposed via DocumentsProvider. No root, no storage permissions.</string>
+
+    <!-- Notifications -->
+    <string name="notif_channel_name">Active terminal session</string>
+    <string name="notif_channel_desc">Keeps Worminal sessions alive and network performance high.</string>
+    <string name="notif_title">Worminal is running</string>
+    <string name="notif_text_turbo">Terminal session active • Network turbo on</string>
+    <string name="notif_text_normal">Terminal session active</string>
+
+    <!-- Misc -->
+    <string name="ok">OK</string>
+    <string name="close">Close</string>
+    <string name="copied">Copied to clipboard</string>
+    <string name="nothing_to_copy">Nothing to copy</string>
+    <string name="clipboard_empty">Clipboard is empty</string>
+    <string name="share_title">Share terminal transcript</string>
+    <string name="share_chooser">Share transcript with…</string>
+    <string name="back_again_to_exit">Press back again to leave the terminal (sessions keep running).</string>
+    <string name="url_none">No URL found on this line.</string>
+    <string name="error_generic">Something went wrong: %1$s</string>
+    <string name="rename">Rename</string>
+    <string name="name_hint">Display name</string>
+    <string name="import_name_title">Name this distro</string>
+    <string name="import_name_message">Choose a short name for the imported rootfs.</string>
+    <string name="session_finished_removed">Session closed.</string>
+
+    <!-- Storage provider -->
+    <string name="provider_home_summary">Shared terminal home (/root) for all distros</string>
+    <string name="provider_distro_title">%1$s root filesystem</string>
+    <string name="provider_distro_summary">Root filesystem of %1$s</string>
+
+    <!-- Extra strings -->
+    <string name="progress_cancelling">Cancelling…</string>
+    <string name="progress_downloading_layers">Downloading image layers…</string>
+    <string name="notif_text_install">Installing a distro…</string>
+    <string name="notif_text_install_turbo">Installing a distro • Network turbo on</string>
+    <string name="reinstall_distro_running">Close sessions using %1$s before reinstalling it.</string>
+    <string name="no_sessions_title">No active session</string>
+    <string name="no_sessions_message">Your sessions were closed. Start a new terminal session, or manage distros and imports.</string>
+    <string name="start_session">Start new session</string>
+    <string name="manage_distros">Manage distros</string>
+    <string name="session_subtitle_running">%1$s • %2$s • running</string>
+    <string name="session_subtitle_exited">%1$s • %2$s • finished</string>
+    <string name="installed_meta">%1$s • %2$s • installed %3$s</string>
+    <string name="installed_meta_reinstall">%1$s • %2$s</string>
+    <string name="search_result_meta">%1$s • %2$s pulls • %3$s stars</string>
+    <string name="searching">Searching Docker Hub…</string>
+    <string name="install_progress_percent">%1$d%%</string>
+    <string name="cancelled_title">Installation cancelled</string>
+    <string name="open_distro_failed">Could not open terminal: %1$s</string>
+    <string name="session_closed_title">Session closed</string>
+    <string name="show_extra_keys">Extra keys</string>
+    <string name="keyboard">Keyboard</string>
+
+    <!-- Extra key labels -->
+    <string name="key_esc">ESC</string>
+    <string name="key_ctrl">CTRL</string>
+    <string name="key_alt">ALT</string>
+    <string name="key_fn">FN</string>
+    <string name="key_shift">SHIFT</string>
+    <string name="key_tab">TAB</string>
+    <string name="key_home">HOME</string>
+    <string name="key_up">↑</string>
+    <string name="key_end">END</string>
+    <string name="key_pgup">PGUP</string>
+    <string name="key_left">←</string>
+    <string name="key_down">↓</string>
+    <string name="key_right">→</string>
+    <string name="key_pgdn">PGDN</string>
+    <string name="key_ins">INS</string>
+    <string name="key_del">DEL</string>
+    <string name="retry">Retry</string>
+    <string name="start_failed_title">Could not start terminal</string>
+    <string name="installing_default">Installing Debian…</string>
+    <string name="install_overlay_hint">Tap anywhere to manage distros or cancel this install.</string>
+    <string name="searching_short">Searching…</string>
+    <string name="delete_action">Delete</string>
+    <string name="reinstall_action">Reinstall</string>
+    <string name="open_action">Open</string>
+    <string name="reinstall_distro_title">Reinstall %1$s?</string>
+    <string name="reinstall_distro_message">The root filesystem will be replaced with a fresh image. Your shared home folder (Worminal Home) is kept.</string>
+    <string name="delete_action_label">Delete</string>
+    <string name="distro_running_generic">A terminal session is using this distro.</string>
+    <string name="import_name_default">Imported rootfs</string>
+    <string name="downloading_short">Downloading…</string>
+    <string name="install_ready_toast">%1$s installed.</string>
+    <string name="delete_in_progress">Deleting %1$s…</string>
+</resources>
