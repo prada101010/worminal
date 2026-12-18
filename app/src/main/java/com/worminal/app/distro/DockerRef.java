@@ -5,19 +5,17 @@ import java.net.URLDecoder;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
-/** Parsed Docker Hub image reference or hub.docker.com link. */
 public final class DockerRef {
 
     private static final Pattern REPO_PATTERN = Pattern.compile("^[a-z0-9]+(?:[._-][a-z0-9]+)*(?:/[a-z0-9]+(?:[._-][a-z0-9]+)*)*$");
     private static final Pattern TAG_PATTERN = Pattern.compile("^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$");
 
-    /** Repository for Docker Hub / Registry API, with "library/" prefix for official images. */
+    /* Official images include the library/ namespace. */
     public final String apiRepo;
-    /** Tag to pull. */
     public final String tag;
-    /** Human-friendly repo name without the "library/" prefix. */
+    /* The library/ prefix is omitted for display. */
     public final String displayRepo;
-    /** True if the input was a Hub page link without an explicit tag, so a tag picker is useful. */
+    /* A Hub link without a tag opens the tag picker. */
     public final boolean hubPageWithoutTag;
 
     private DockerRef(String apiRepo, String tag, String displayRepo, boolean hubPageWithoutTag) {
@@ -44,7 +42,6 @@ public final class DockerRef {
             return parseHubUrl(value);
         }
 
-        // Strip docker.io prefixes commonly pasted from commands.
         String lower = value.toLowerCase(Locale.ROOT);
         for (String prefix : new String[]{"docker.io/", "index.docker.io/", "registry-1.docker.io/", "hub.docker.com/"}) {
             if (lower.startsWith(prefix)) {
@@ -150,7 +147,6 @@ public final class DockerRef {
         if (repo.length() > 255 || !REPO_PATTERN.matcher(repo).matches()) {
             throw new IllegalArgumentException("Invalid repository name");
         }
-        // Reject path traversal just in case (regex already forbids it, this is defensive).
         if (repo.contains("..")) throw new IllegalArgumentException("Invalid repository name");
     }
 }

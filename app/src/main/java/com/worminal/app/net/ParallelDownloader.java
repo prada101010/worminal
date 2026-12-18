@@ -20,10 +20,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 
-/**
- * Multi-connection HTTP downloader with Range support and clean fallback to a single stream when a
- * server ignores Range requests. Used for Docker layers and direct rootfs downloads.
- */
 public final class ParallelDownloader {
 
     public interface ProgressListener {
@@ -47,7 +43,7 @@ public final class ParallelDownloader {
     public static void download(String url, Map<String, String> headers, File dest, long expectedSize,
                                 int connections, ProgressListener listener, CancelSignal cancel)
         throws IOException {
-        if (dest == null) throw new IOException("Destination is null");
+        if (dest == null) throw new IOException("No download destination was provided");
         File parent = dest.getParentFile();
         if (parent != null) FileUtilsX.mkdirs(parent);
         File part = new File(parent, dest.getName() + ".part");
@@ -199,13 +195,12 @@ public final class ParallelDownloader {
             conn = Http.open(url, "GET", headers, "bytes=" + start + "-" + end);
             int code = conn.getResponseCode();
             if (code == 200) {
-                // Server ignored Range; signal caller to switch to a single-stream download.
+                /* The server ignored Range; restart with a single stream. */
                 fallback.set(true);
                 return;
             }
             if (code != 206) {
-                String error = Http.readError(conn);
-                throw new IOException("HTTP " + code + (error.isEmpty() ? "" : ": " + Http.trimError(error)));
+                throw Http.statusError(conn);
             }
             long expected = end - start + 1;
             long written = 0;
@@ -254,8 +249,7 @@ public final class ParallelDownloader {
             conn = Http.open(url, "GET", headers, null);
             int code = conn.getResponseCode();
             if (code != 200 && code != 206) {
-                String error = Http.readError(conn);
-                throw new IOException("HTTP " + code + (error.isEmpty() ? "" : ": " + Http.trimError(error)));
+                throw Http.statusError(conn);
             }
             long total = expectedSize > 0 ? expectedSize : conn.getContentLengthLong();
             long done = 0;

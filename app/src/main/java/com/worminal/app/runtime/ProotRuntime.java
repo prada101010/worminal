@@ -14,7 +14,6 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
-/** Installs Termux proot + loader bits from APK assets and builds proot command lines. */
 public final class ProotRuntime {
 
     private static final String BOOTSTRAP_VERSION = "worminal-termux-proot-v1";
@@ -67,13 +66,12 @@ public final class ProotRuntime {
             FileUtilsX.mkdirs(prefix);
             AssetManager assets = context.getAssets();
             String base = "termux/" + abi;
-            // Verify that the asset set exists before copying anything.
+            /* Reject incomplete asset sets before replacing the installed runtime. */
             for (String rel : FILES) {
                 String assetPath = base + "/" + rel;
                 try (InputStream probe = assets.open(assetPath)) {
-                    // Just checking availability; opened again during copy.
                 } catch (IOException e) {
-                    throw new IOException("Missing runtime asset: " + assetPath + " (rebuild with scripts/fetch_termux_libs.sh)", e);
+                    throw new IOException("Worminal is missing a required file: " + assetPath + ". Reinstall the app.", e);
                 }
             }
             for (String rel : FILES) {

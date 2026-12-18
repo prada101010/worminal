@@ -5,7 +5,6 @@ import android.os.Build;
 
 import java.io.File;
 
-/** Central location of Worminal's private directories and runtime prefix. */
 public final class WorminalDirs {
 
     private WorminalDirs() {}
@@ -16,7 +15,6 @@ public final class WorminalDirs {
         return dir;
     }
 
-    /** Minimal Termux-like prefix: bin/proot, lib/*.so, libexec/proot/loader*, tmp */
     public static File prefix(Context context) {
         return new File(files(context), "usr");
     }
@@ -41,12 +39,11 @@ public final class WorminalDirs {
         return new File(prefix(context), "tmp");
     }
 
-    /** Shared home directory, bind-mounted to /root in every distro. */
+    /* Bind-mounted at /root in every distro. */
     public static File home(Context context) {
         return new File(files(context), "home");
     }
 
-    /** Shared guest /tmp. */
     public static File sharedTmp(Context context) {
         return new File(files(context), "tmp");
     }
@@ -91,7 +88,7 @@ public final class WorminalDirs {
         ensureDir(rootfsBase(context));
     }
 
-    /** First ABI in the device's preferred order that Termux ships libraries for. */
+    /* Preserve Android's preference order among supported ABIs. */
     public static String currentAbi() {
         String[] supported = Build.SUPPORTED_ABIS;
         if (supported != null) {
@@ -108,7 +105,6 @@ public final class WorminalDirs {
             || "x86_64".equals(abi) || "x86".equals(abi);
     }
 
-    /** OCI/Docker platform architecture name for an Android ABI. */
     public static String ociArchitecture(String abi) {
         if ("arm64-v8a".equals(abi)) return "arm64";
         if ("armeabi-v7a".equals(abi)) return "arm";
@@ -123,7 +119,6 @@ public final class WorminalDirs {
         return null;
     }
 
-    /** Termux repository architecture name for an Android ABI. */
     public static String termuxArch(String abi) {
         if ("arm64-v8a".equals(abi)) return "aarch64";
         if ("armeabi-v7a".equals(abi)) return "arm";

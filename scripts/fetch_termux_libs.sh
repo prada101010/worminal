@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Fetches Termux's proot, libtalloc and libandroid-shmem packages for every supported Android ABI
-# and places the binaries under app/src/main/assets/termux/<abi>/.
+# Fetch the Termux runtime for each supported ABI.
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -91,7 +90,7 @@ for pair in "${ARCHES[@]}"; do
         if [ -e "$pfx/libexec/proot/loader32" ]; then
           cp -L "$pfx/libexec/proot/loader32" "$dest_abi/libexec/proot/loader32"
         else
-          # 32-bit-only ABIs use the primary loader for 32-bit guests as well.
+          # 32-bit ABIs share one loader for all guests.
           cp -L "$pfx/libexec/proot/loader" "$dest_abi/libexec/proot/loader32"
         fi
         ;;

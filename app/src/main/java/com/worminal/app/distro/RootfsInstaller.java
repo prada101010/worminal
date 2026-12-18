@@ -32,7 +32,6 @@ import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
-/** Downloads OCI/Docker layers and installs root filesystems into Worminal's private storage. */
 public final class RootfsInstaller {
 
     public interface Callback {
@@ -85,7 +84,6 @@ public final class RootfsInstaller {
         final AtomicBoolean abort = new AtomicBoolean(false);
         ParallelDownloader.CancelSignal effectiveCancel = () -> cancel.isCancelled() || abort.get();
         try {
-            // Download all layers concurrently to the private cache.
             final AtomicReference<Throwable> firstError = new AtomicReference<>();
             final java.util.concurrent.atomic.AtomicLong totalDone = new java.util.concurrent.atomic.AtomicLong(0);
             final long[] lastUiReport = {0L};
@@ -149,7 +147,7 @@ public final class RootfsInstaller {
                     : context.getString(com.worminal.app.R.string.progress_preparing),
                 totalSize <= 0, 700);
 
-            // Extract layers sequentially into the staging directory.
+            /* Layer order matters: later layers replace earlier files. */
             long extractedBytesTotal = 0;
             for (int i = 0; i < layerCount; i++) {
                 if (cancel.isCancelled()) throw new ParallelDownloader.CancelledException();
@@ -213,7 +211,7 @@ public final class RootfsInstaller {
                                       DeltaListener listener) throws IOException {
         File parent = target.getParentFile();
         if (parent != null) FileUtilsX.mkdirs(parent);
-        // Reuse a complete, checksum-valid file left over by a previous attempt.
+        /* A previous attempt may have left a complete layer. */
         if (target.isFile() && (layer.size <= 0 || target.length() == layer.size)) {
             if (verifySha256(target, layer.digest)) {
                 if (layer.size > 0) listener.onDelta(layer.size);
@@ -223,13 +221,21 @@ public final class RootfsInstaller {
         }
         final long[] lastReported = {0L};
         String url = DockerRegistryClient.blobUrl(apiRepo, layer.digest);
-        ParallelDownloader.download(url, headers, target, layer.size, connections, (done, total) -> {
+        ParallelDownloader.ProgressListener progress = (done, total) -> {
             long delta = done - lastReported[0];
             if (delta > 0) {
                 lastReported[0] = done;
                 listener.onDelta(delta);
             }
-        }, cancel);
+        };
+        try {
+            ParallelDownloader.download(url, headers, target, layer.size, connections, progress, cancel);
+        } catch (Http.StatusException e) {
+            if (e.statusCode != 401 || cancel.isCancelled()) throw e;
+            Map<String, String> refreshed = DockerRegistryClient.authHeaders(DockerRegistryClient.getToken(apiRepo));
+            /* Retain reported progress to avoid counting bytes twice on retry. */
+            ParallelDownloader.download(url, refreshed, target, layer.size, connections, progress, cancel);
+        }
         if (cancel.isCancelled()) throw new ParallelDownloader.CancelledException();
         if (!verifySha256(target, layer.digest)) {
             target.delete();
@@ -365,10 +371,6 @@ public final class RootfsInstaller {
         return false;
     }
 
-    // ---------------------------------------------------------------------
-    // Rootfs preparation / network configuration
-    // ---------------------------------------------------------------------
-
     private static void prepareRootfs(Context context, File rootfs) throws IOException {
         ensureGuestDir(rootfs, "root", 0700);
         ensureGuestDir(rootfs, "tmp", 01777);
@@ -385,7 +387,7 @@ public final class RootfsInstaller {
             "127.0.0.1 localhost\n::1 localhost ip6-localhost ip6-loopback\n");
         writeGuestFile(rootfs, "etc/hostname", "worminal\n");
 
-        // apt's privilege-dropping sandbox does not work inside proot.
+        /* PRoot cannot support apt's privilege-dropping sandbox. */
         try {
             File aptDir = resolveGuest(rootfs, "etc/apt", false);
             if (aptDir.isDirectory()) {
@@ -424,7 +426,6 @@ public final class RootfsInstaller {
             servers.add("8.8.8.8");
         }
         List<String> list = new ArrayList<>(servers);
-        // Ensure at least two nameservers when only one was supplied.
         if (list.size() == 1) {
             list.add("1.1.1.1".equals(list.get(0)) ? "8.8.8.8" : "1.1.1.1");
         }
@@ -460,10 +461,7 @@ public final class RootfsInstaller {
         FileUtilsX.chmod(target, 0644);
     }
 
-    /**
-     * Resolves a guest path inside rootfs using guest-style symlink semantics: absolute symlink
-     * targets restart at the rootfs root and can never escape into Android's real filesystem.
-     */
+    /* Absolute symlinks resolve from the guest root. */
     private static File resolveGuest(File root, String relative, boolean createDirs) throws IOException {
         if (relative == null || relative.isEmpty()) return root;
         List<String> pending = new ArrayList<>();

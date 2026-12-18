@@ -16,6 +16,7 @@ import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -53,7 +54,6 @@ import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** Distro manager: installed distros, curated images, Docker Hub search, direct refs and imports. */
 public class DistroActivity extends AppCompatActivity implements InstallManager.Listener {
 
     private interface NameCallback {
@@ -82,6 +82,7 @@ public class DistroActivity extends AppCompatActivity implements InstallManager.
     private MaterialButton btnCancelInstall;
 
     private DistroManager distroManager;
+    private DistroIconLoader iconLoader;
     private final ExecutorService io = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "worminal-distro-ui");
         t.setDaemon(true);
@@ -96,6 +97,7 @@ public class DistroActivity extends AppCompatActivity implements InstallManager.
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_distro);
         distroManager = new DistroManager(this);
+        iconLoader = new DistroIconLoader(this);
 
         toolbar = findViewById(R.id.toolbar_distro);
         installedContainer = findViewById(R.id.installed_container);
@@ -136,7 +138,7 @@ public class DistroActivity extends AppCompatActivity implements InstallManager.
             try {
                 filePicker.launch(new String[]{"*/*"});
             } catch (Throwable t) {
-                Toast.makeText(this, t.getMessage() == null ? "No file picker available" : t.getMessage(),
+                Toast.makeText(this, t.getMessage() == null ? getString(R.string.file_picker_unavailable) : t.getMessage(),
                     Toast.LENGTH_LONG).show();
             }
         });
@@ -166,11 +168,8 @@ public class DistroActivity extends AppCompatActivity implements InstallManager.
     protected void onDestroy() {
         super.onDestroy();
         io.shutdownNow();
+        iconLoader.close();
     }
-
-    // ---------------------------------------------------------------------
-    // Installed / curated lists
-    // ---------------------------------------------------------------------
 
     private void refreshInstalled() {
         if (isFinishing() || isDestroyed()) return;
@@ -181,7 +180,7 @@ public class DistroActivity extends AppCompatActivity implements InstallManager.
         LayoutInflater inflater = LayoutInflater.from(this);
         for (DistroManager.Distro d : installed) {
             View card = inflater.inflate(R.layout.item_distro, installedContainer, false);
-            bindCard(card, firstLetter(d.name), d.name,
+            bindCard(card, dockerIconRef(d.ref), null, d.name,
                 d.id.equals(activeId) ? getString(R.string.active) : d.family(),
                 d.ref,
                 getString(R.string.installed_meta, d.family(), FileUtilsX.humanBytes(d.sizeBytes), formatDate(d.installedAt)),
@@ -201,8 +200,8 @@ public class DistroActivity extends AppCompatActivity implements InstallManager.
         for (DistroManager.Curated c : DistroManager.CURATED) {
             DistroManager.Distro installed = distroManager.get(c.id);
             View card = inflater.inflate(R.layout.item_distro, curatedContainer, false);
-            String badge = c.family() + (c.musl ? "" : " • " + getString(R.string.official));
-            bindCard(card, firstLetter(c.name), c.name, badge, c.ref, c.description,
+            String badge = c.family();
+            bindCard(card, c.ref, null, c.name, badge, c.ref, c.description,
                 installed != null ? getString(R.string.open) : getString(R.string.install),
                 installed != null ? getString(R.string.reinstall) : null);
             if (installed != null) {
@@ -217,9 +216,9 @@ public class DistroActivity extends AppCompatActivity implements InstallManager.
         }
     }
 
-    private void bindCard(View card, String icon, String name, String badge, String ref, String desc,
+    private void bindCard(View card, String imageRef, String iconUrl, String name, String badge, String ref, String desc,
                           String actionLabel, String secondaryLabel) {
-        TextView iconView = card.findViewById(R.id.distro_icon);
+        ImageView iconView = card.findViewById(R.id.distro_icon);
         TextView nameView = card.findViewById(R.id.distro_name);
         TextView badgeView = card.findViewById(R.id.distro_badge);
         TextView refView = card.findViewById(R.id.distro_ref);
@@ -227,9 +226,8 @@ public class DistroActivity extends AppCompatActivity implements InstallManager.
         MaterialButton action = card.findViewById(R.id.distro_action);
         MaterialButton secondary = card.findViewById(R.id.distro_secondary);
 
-        iconView.setText(icon);
+        iconLoader.load(iconView, imageRef, iconUrl);
         iconView.setBackgroundTintList(ColorStateList.valueOf(ThemeManager.colorPrimaryContainer(this)));
-        iconView.setTextColor(ThemeManager.colorOnPrimaryContainer(this));
         nameView.setText(name);
         nameView.setTextColor(ThemeManager.colorOnSurface(this));
         badgeView.setText(badge);
@@ -248,13 +246,14 @@ public class DistroActivity extends AppCompatActivity implements InstallManager.
         }
     }
 
-    private static String firstLetter(String name) {
-        if (name == null) return "?";
-        for (int i = 0; i < name.length(); i++) {
-            char c = name.charAt(i);
-            if (Character.isLetterOrDigit(c)) return String.valueOf(Character.toUpperCase(c));
+    private static String dockerIconRef(String ref) {
+        /* Docker installs store a tagged ref; archive labels have no Hub identity. */
+        if (ref == null || !ref.contains(":")) return null;
+        try {
+            return DockerRef.parse(ref).registryReference();
+        } catch (IllegalArgumentException e) {
+            return null;
         }
-        return "?";
     }
 
     private static String formatDate(long millis) {
@@ -323,7 +322,7 @@ public class DistroActivity extends AppCompatActivity implements InstallManager.
             main.post(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 if (left) {
-                    Toast.makeText(this, getString(R.string.error_generic, "could not delete rootfs"),
+                    Toast.makeText(this, R.string.delete_rootfs_failed,
                         Toast.LENGTH_LONG).show();
                     return;
                 }
@@ -343,10 +342,6 @@ public class DistroActivity extends AppCompatActivity implements InstallManager.
         startActivity(main);
         finish();
     }
-
-    // ---------------------------------------------------------------------
-    // Search
-    // ---------------------------------------------------------------------
 
     private void doSearch() {
         String query = inputSearch.getText() == null ? "" : inputSearch.getText().toString().trim();
@@ -398,7 +393,7 @@ public class DistroActivity extends AppCompatActivity implements InstallManager.
                 r.official ? getString(R.string.official) : getString(R.string.community),
                 formatCount(r.pulls), formatCount(r.stars));
             String desc = r.description == null || r.description.isEmpty() ? displayRepo : r.description;
-            bindCard(card, firstLetter(displayRepo), displayRepo,
+            bindCard(card, apiRepo, r.iconUrl, displayRepo,
                 r.official ? getString(R.string.official) : getString(R.string.community),
                 meta, desc, getString(R.string.install), null);
             Runnable pick = () -> showTagPicker(displayRepo, apiRepo, displayRepo);
@@ -440,7 +435,7 @@ public class DistroActivity extends AppCompatActivity implements InstallManager.
                 if (finalError != null || finalTags == null || finalTags.isEmpty()) {
                     new MaterialAlertDialogBuilder(DistroActivity.this)
                         .setTitle(getString(R.string.tags_title, displayRepo))
-                        .setMessage(getString(R.string.tags_error, finalError == null ? "empty list" : finalError))
+                        .setMessage(getString(R.string.tags_error, finalError == null ? getString(R.string.tags_empty) : finalError))
                         .setPositiveButton(R.string.install_latest, (d, w) -> installFromRepoTag(displayRepo, "latest"))
                         .setNegativeButton(R.string.cancel, null)
                         .show();
@@ -473,10 +468,6 @@ public class DistroActivity extends AppCompatActivity implements InstallManager.
             Toast.makeText(this, getString(R.string.ref_invalid, e.getMessage()), Toast.LENGTH_LONG).show();
         }
     }
-
-    // ---------------------------------------------------------------------
-    // Direct ref / URL / file imports
-    // ---------------------------------------------------------------------
 
     private void installFromRefInput() {
         String input = inputDockerRef.getText() == null ? "" : inputDockerRef.getText().toString().trim();
@@ -615,10 +606,6 @@ public class DistroActivity extends AppCompatActivity implements InstallManager.
         } catch (Throwable ignored) {
         }
     }
-
-    // ---------------------------------------------------------------------
-    // Install progress
-    // ---------------------------------------------------------------------
 
     @Override
     public void onInstallStateChanged(InstallManager.State state) {

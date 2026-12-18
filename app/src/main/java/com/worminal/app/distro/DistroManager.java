@@ -13,7 +13,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
-/** Installed distro metadata and the curated (recommended) image list. */
 public final class DistroManager {
 
     public static final class Distro {
@@ -85,25 +84,25 @@ public final class DistroManager {
     public static final List<Curated> CURATED = Collections.unmodifiableList(java.util.Arrays.asList(
         new Curated("debian", "Debian",
             "debian:stable-slim", false,
-            "The default distro: stable, glibc-based and slim. Great for apt, Python, Node.js, compilers and everyday Linux work."),
+            "The default distro, using glibc and a small base image. Use apt to install Python, Node.js, compilers and other Linux packages."),
         new Curated("ubuntu", "Ubuntu 24.04 LTS",
             "ubuntu:24.04", false,
-            "Popular user-friendly glibc distro based on Debian, with broad package and tutorial support."),
+            "Based on Debian, with glibc and a large package selection. Tutorials and setup guides are widely available."),
         new Curated("fedora", "Fedora Linux",
             "fedora:latest", false,
-            "Modern glibc distro with recent toolchains, dnf and up-to-date packages."),
+            "Uses glibc and dnf, with recent packages and development tools."),
         new Curated("kali", "Kali Linux",
             "kalilinux/kali-rolling:latest", false,
-            "Rolling glibc security-focused distro. Install tools with apt after first boot."),
+            "A rolling distro for security work, using glibc. Install the tools you need with apt after setup."),
         new Curated("rocky", "Rocky Linux 9",
             "rockylinux:9-minimal", false,
-            "RHEL-compatible glibc distro with dnf. Minimal image keeps the download small."),
+            "Compatible with RHEL and built on glibc. This minimal image uses microdnf to keep the download small."),
         new Curated("alma", "AlmaLinux 9",
             "almalinux:9-minimal", false,
-            "Community RHEL-compatible glibc distro with dnf and long-term stability."),
+            "A community distro compatible with RHEL, using glibc and long-term support. The minimal image includes microdnf."),
         new Curated("alpine", "Alpine Linux",
             "alpine:latest", true,
-            "Very small musl-based distro using apk. Tiny and fast, but glibc-only binaries will not run natively.")
+            "A small distro using musl and the apk package manager. Programs that require glibc will not run natively.")
     ));
 
     private final Context context;

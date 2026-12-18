@@ -6,6 +6,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.IOException;
+import java.net.HttpURLConnection;
 import java.net.URLEncoder;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -13,16 +14,16 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Docker Hub public API: image search and tag listing. */
 public final class DockerHubClient {
 
     public static final class SearchResult {
-        public final String repoName;      // as shown, e.g. "debian" or "user/image"
-        public final String apiRepo;       // with library/ prefix for official images
+        public final String repoName;
+        public final String apiRepo;
         public final String description;
         public final boolean official;
         public final long pulls;
         public final long stars;
+        public String iconUrl;
 
         public SearchResult(String repoName, String apiRepo, String description, boolean official, long pulls, long stars) {
             this.repoName = repoName;
@@ -63,9 +64,55 @@ public final class DockerHubClient {
                     list.add(new SearchResult(repoName, apiRepo, desc, official, pulls, stars));
                 }
             }
+            /* Catalog failure must not discard search results. */
+            try {
+                Map<String, String> icons = catalogIcons(query);
+                for (SearchResult result : list) result.iconUrl = icons.get(result.apiRepo);
+            } catch (IOException ignored) {
+            }
             return list;
         } catch (Exception e) {
             throw new IOException("Invalid search response: " + e.getMessage());
+        }
+    }
+
+    public String iconUrl(String apiRepo) throws IOException {
+        return catalogIcons(apiRepo).get(apiRepo);
+    }
+
+    private Map<String, String> catalogIcons(String query) throws IOException {
+        String url = "https://hub.docker.com/api/search/v3/catalog/search?query="
+            + URLEncoder.encode(query == null ? "" : query.trim(), "UTF-8") + "&size=25";
+        HttpURLConnection conn = Http.open(url, "GET", jsonHeaders(), null, 8000, 8000);
+        try {
+            if (conn.getResponseCode() != 200) throw Http.statusError(conn);
+            return parseCatalogIcons(Http.readBody(conn));
+        } finally {
+            conn.disconnect();
+        }
+    }
+
+    static Map<String, String> parseCatalogIcons(String body) throws IOException {
+        try {
+            JSONArray results = new JSONObject(body).optJSONArray("results");
+            if (results == null) throw new IOException("Docker Hub returned no image metadata");
+            Map<String, String> icons = new LinkedHashMap<>();
+            for (int i = 0; i < results.length(); i++) {
+                JSONObject item = results.optJSONObject(i);
+                if (item == null || !"image".equals(item.optString("type"))) continue;
+                String repo = item.optString("id", "");
+                if (repo.isEmpty()) continue;
+                JSONObject logo = item.optJSONObject("logo_url");
+                String icon = logo == null ? "" : logo.optString("small", "");
+                if (icon.isEmpty() && logo != null) icon = logo.optString("large", "");
+                /* Search results may contain similarly named repositories. */
+                icons.put(repo, icon.startsWith("https://") ? icon : "");
+            }
+            return icons;
+        } catch (IOException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new IOException("Could not read Docker Hub image metadata", e);
         }
     }
 

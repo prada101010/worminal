@@ -25,10 +25,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/**
- * Process-wide installation coordinator. Runs a single installation at a time in the background
- * and lets the UI re-attach to progress after configuration changes or navigation.
- */
+/* One install per process; activity recreation must not interrupt it. */
 public final class InstallManager {
 
     public interface Listener {
@@ -328,15 +325,10 @@ public final class InstallManager {
     private static String friendlyError(Throwable t) {
         String msg = t == null ? null : t.getMessage();
         if (msg == null || msg.trim().isEmpty()) msg = t == null ? "Unknown error" : t.getClass().getSimpleName();
-        // Unwrap common wrapper messages.
         int idx = msg.lastIndexOf("Installation failed: ");
         if (idx >= 0) msg = msg.substring(idx + "Installation failed: ".length());
         return msg.trim();
     }
-
-    // ---------------------------------------------------------------------
-    // Naming helpers
-    // ---------------------------------------------------------------------
 
     public static String makeId(String base, String key) {
         String b = FileUtilsX.sanitizeId(base);
@@ -394,7 +386,7 @@ public final class InstallManager {
         return name;
     }
 
-    /** Tiny indirection to avoid a hard circular dependency in initialization order. */
+    /* Defer the service reference to avoid circular initialization. */
     private static final class SessionManagerHolder {
         static boolean hasSessions() {
             return com.worminal.app.terminal.SessionManager.getInstance().getSessionCount() > 0;

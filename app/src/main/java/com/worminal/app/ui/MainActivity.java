@@ -367,10 +367,6 @@ public class MainActivity extends AppCompatActivity implements SessionManager.Li
         }
     }
 
-    // ---------------------------------------------------------------------
-    // State management
-    // ---------------------------------------------------------------------
-
     private void refreshState() {
         if (isFinishing() || isDestroyed()) return;
         InstallManager.State install = InstallManager.get(this).getState();
@@ -516,7 +512,7 @@ public class MainActivity extends AppCompatActivity implements SessionManager.Li
                 }
                 startingSession = false;
                 if (finalError != null || finalSpec == null) {
-                    showErrorState(finalError == null ? "Session runtime unavailable" : finalError);
+                    showErrorState(finalError == null ? getString(R.string.session_runtime_unavailable) : finalError);
                     return;
                 }
                 try {
@@ -686,10 +682,6 @@ public class MainActivity extends AppCompatActivity implements SessionManager.Li
         if (startingSession) return;
         startSession(active);
     }
-
-    // ---------------------------------------------------------------------
-    // Menu / sharing / shortcuts
-    // ---------------------------------------------------------------------
 
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
@@ -977,10 +969,6 @@ public class MainActivity extends AppCompatActivity implements SessionManager.Li
         return true;
     }
 
-    // ---------------------------------------------------------------------
-    // Back handling
-    // ---------------------------------------------------------------------
-
     @Override
     public void onBackPressed() {
         if (drawerLayout.isDrawerOpen(GravityCompat.START)) {
@@ -1006,10 +994,6 @@ public class MainActivity extends AppCompatActivity implements SessionManager.Li
         }
         super.onBackPressed();
     }
-
-    // ---------------------------------------------------------------------
-    // SessionManager.Listener
-    // ---------------------------------------------------------------------
 
     private void runOnUi(Runnable r) {
         if (Looper.myLooper() == Looper.getMainLooper()) r.run();
@@ -1076,10 +1060,6 @@ public class MainActivity extends AppCompatActivity implements SessionManager.Li
             }
         });
     }
-
-    // ---------------------------------------------------------------------
-    // TerminalViewClient
-    // ---------------------------------------------------------------------
 
     private final TerminalViewClient viewClient = new TerminalViewClient() {
         @Override
@@ -1239,10 +1219,6 @@ public class MainActivity extends AppCompatActivity implements SessionManager.Li
             Log.e(tag == null ? LOG_TAG : tag, "stack trace", e);
         }
     };
-
-    // ---------------------------------------------------------------------
-    // Drawer adapter
-    // ---------------------------------------------------------------------
 
     private final class SessionAdapter extends RecyclerView.Adapter<SessionVH> {
         private final List<SessionManager.WormSession> items = new ArrayList<>();

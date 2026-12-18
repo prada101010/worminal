@@ -24,7 +24,6 @@ import com.worminal.app.terminal.SessionManager;
 import com.worminal.app.ui.MainActivity;
 import com.worminal.app.util.Prefs;
 
-/** Foreground service that keeps sessions alive and applies network turbo locks/binding. */
 public class WorminalService extends Service {
 
     public static final int NOTIFICATION_ID = 101;

@@ -12,18 +12,15 @@ import com.termux.terminal.TerminalSession;
 import com.termux.terminal.TerminalEmulator;
 import com.termux.terminal.TextStyle;
 
-/** Material You dynamic colors + terminal palette generation. */
 public final class ThemeManager {
 
     private ThemeManager() {}
 
-    // Dark-oriented ANSI palette (readable on dark Material surfaces).
     private static final int[] ANSI_DARK = {
         0xff5c6370, 0xffff6b81, 0xff7ee787, 0xffe3b341, 0xff79c0ff, 0xffd2a8ff, 0xff56d4dd, 0xffc9d1d9,
         0xff8b949e, 0xffff7b8a, 0xff9be9a8, 0xfff2cc60, 0xffa5d6ff, 0xffe2c5ff, 0xff76e3ea, 0xffffffff
     };
 
-    // Light-oriented ANSI palette (readable on light Material surfaces).
     private static final int[] ANSI_LIGHT = {
         0xff42474e, 0xffb3261e, 0xff1b6e20, 0xff8a5a00, 0xff0b57d0, 0xff7d3c98, 0xff006874, 0xff8e9199,
         0xff72777f, 0xffc5221f, 0xff2e7d32, 0xffa06b00, 0xff1a73e8, 0xff8e44ad, 0xff00838f, 0xff202124
@@ -117,7 +114,6 @@ public final class ThemeManager {
         return resolveColor(c, com.google.android.material.R.attr.colorOutlineVariant, isNight(c) ? 0xff49454f : 0xffcac4d0);
     }
 
-    /** Signature of the current terminal palette inputs; changes trigger a palette refresh. */
     public static String paletteSignature(Context context) {
         Prefs prefs = new Prefs(context);
         boolean night = isNight(context);
@@ -130,11 +126,7 @@ public final class ThemeManager {
         return sb.toString();
     }
 
-    /**
-     * Builds the current terminal palette from Material You (dynamic) colors or the classic scheme
-     * and installs it into Termux's global TerminalColors scheme. Must be called before creating a
-     * session, and again before resetting existing sessions after a theme change.
-     */
+    /* Install the palette before creating or resetting sessions. */
     public static void installTerminalPalette(Context context) {
         Prefs prefs = new Prefs(context);
         boolean night = isNight(context);
@@ -159,9 +151,7 @@ public final class ThemeManager {
         int[] scheme = TerminalColors.COLOR_SCHEME.mDefaultColors;
         int[] ansi = night ? ANSI_DARK : ANSI_LIGHT;
         System.arraycopy(ansi, 0, scheme, 0, ansi.length);
-        // Keep the 216-color cube from Termux defaults; only make sure the first entries
-        // and special colors follow the active theme. ANSI 0/8 come straight from the
-        // theme-aware palette above so black stays readable on light backgrounds.
+        /* Preserve Termux's color cube; ANSI 0/8 must follow the background. */
         scheme[TextStyle.COLOR_INDEX_FOREGROUND] = foreground;
         scheme[TextStyle.COLOR_INDEX_BACKGROUND] = background;
         scheme[TextStyle.COLOR_INDEX_CURSOR] = cursor == background ? foreground : cursor;

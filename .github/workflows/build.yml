@@ -59,10 +59,10 @@ jobs:
             echo "No release keystore secret configured; release APK will use debug signing."
           fi
 
-      - name: Build debug and release APKs
+      - name: Test and build debug and release APKs
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon --stacktrace assembleDebug assembleRelease
+          ./gradlew --no-daemon --stacktrace testDebugUnitTest assembleDebug assembleRelease
 
       - name: Collect APK artifacts
         run: |

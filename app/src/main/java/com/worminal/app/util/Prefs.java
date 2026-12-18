@@ -3,7 +3,6 @@ package com.worminal.app.util;
 import android.content.Context;
 import android.content.SharedPreferences;
 
-/** App preferences. */
 public final class Prefs {
 
     private static final String FILE = "worminal_prefs";

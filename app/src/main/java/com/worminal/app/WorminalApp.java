@@ -30,7 +30,7 @@ public class WorminalApp extends Application {
         WorminalDirs.ensureBaseDirs(this);
         createNotificationChannel(this);
         SessionManager.init(this);
-        // Warm up proot bootstrap off the main thread so the first session starts quickly.
+        /* Bootstrap before the first session to avoid blocking startup. */
         new Thread(() -> {
             try {
                 ProotRuntime.ensureBootstrap(getApplicationContext());

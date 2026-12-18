@@ -13,7 +13,6 @@ import java.nio.file.Files;
 import java.security.MessageDigest;
 import java.util.Locale;
 
-/** Small filesystem helpers used across bootstrap, extraction and the DocumentsProvider. */
 public final class FileUtilsX {
 
     private FileUtilsX() {}
@@ -52,11 +51,11 @@ public final class FileUtilsX {
         try {
             Os.chmod(file.getAbsolutePath(), mode);
         } catch (Throwable ignored) {
-            // Best effort; file permissions can be unavailable on some filesystems.
+            /* Some filesystems do not support chmod. */
         }
     }
 
-    /** Makes sure the owner has read/write/execute bits matching group/other bits. */
+    /* Preserve owner access when archive permissions grant group/other access. */
     public static int normalizeMode(int mode, boolean directory) {
         int result = mode & 0777;
         if (result == 0) result = directory ? 0755 : 0644;
@@ -127,7 +126,6 @@ public final class FileUtilsX {
         return size;
     }
 
-    /** True if candidate is equal to or inside base after canonicalization. */
     public static boolean isInside(File base, File candidate) {
         try {
             String basePath = base.getCanonicalPath();
@@ -140,7 +138,6 @@ public final class FileUtilsX {
         }
     }
 
-    /** Ensures an executable file has at least 0700 or 0755 permissions. */
     public static void makeExecutable(File file) {
         try {
             if (file.isFile()) Os.chmod(file.getAbsolutePath(), 0755);

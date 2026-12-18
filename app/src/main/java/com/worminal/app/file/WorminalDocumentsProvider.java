@@ -29,10 +29,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-/**
- * Storage Access Framework provider exposing Worminal Home (shared /root) and each installed
- * distro's root filesystem to Android file managers.
- */
 public class WorminalDocumentsProvider extends DocumentsProvider {
 
     public static final String ROOT_HOME = "home";
@@ -80,10 +76,10 @@ public class WorminalDocumentsProvider extends DocumentsProvider {
     }
 
     private static final class Target {
-        final String rootId;     // "home" or "distro-<id>"
-        final String distroId;   // null for home
+        final String rootId;
+        final String distroId;   /* null for home */
         final File baseDir;
-        final String relPath;    // normalized relative path, "" for root
+        final String relPath;    /* Empty for the storage root. */
         final File file;
         final boolean isRoot;
 
@@ -195,10 +191,7 @@ public class WorminalDocumentsProvider extends DocumentsProvider {
         if (!dir.isDirectory()) throw new FileNotFoundException("Cannot create storage root");
     }
 
-    /**
-     * Builds a File below baseDir and guarantees its canonical path stays inside baseDir, so
-     * symlinks inside the home folder or rootfs cannot escape Worminal's storage.
-     */
+    /* Canonicalize before checking containment; symlinks can escape baseDir. */
     private static File safeFile(Context context, File baseDir, String rel, boolean allowMissing) throws FileNotFoundException {
         File base;
         try {
@@ -507,8 +500,7 @@ public class WorminalDocumentsProvider extends DocumentsProvider {
             if (rows.size() >= 150 || visited[0] > 20000) return;
             visited[0]++;
             String rel = root.relPath.isEmpty() ? child.getName() : root.relPath + "/" + child.getName();
-            // Build rel incrementally from the actual directory path would be wrong for nested
-            // recursion, so derive it from the canonical base path instead.
+            /* Nested searches need paths relative to the storage root. */
             String derivedRel = relativeToBase(root.baseDir, child);
             if (derivedRel == null) continue;
             if (child.getName().toLowerCase(Locale.ROOT).contains(needle)) {

@@ -26,10 +26,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-/**
- * Owns terminal sessions independently of Activity lifecycle so sessions keep running while
- * screens are recreated or while Worminal is in the background.
- */
+/* Sessions outlive activities and remain active in the background. */
 public final class SessionManager {
 
     public static final class WormSession {
@@ -209,7 +206,6 @@ public final class SessionManager {
         notifySessionsChanged();
     }
 
-    /** Re-applies the terminal palette (after a theme/palette/AMOLED change) to live sessions. */
     public void refreshTerminalColors(final Context themeContext) {
         runOnMain(() -> {
             ThemeManager.installTerminalPalette(themeContext);
@@ -286,7 +282,7 @@ public final class SessionManager {
 
         @Override
         public void onTitleChanged(TerminalSession changedSession) {
-            // Session display names are fixed to distro names / user renames, so title escapes are ignored.
+            /* Title escapes must not overwrite user-assigned names. */
         }
 
         @Override
@@ -303,7 +299,7 @@ public final class SessionManager {
                     } catch (Throwable ignored) {
                     }
                 }
-                // Always clean up finished sessions, even if no Activity is listening.
+                /* Cleanup must run without an activity listener. */
                 closeSession(finishedSession);
             });
         }

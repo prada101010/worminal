@@ -28,14 +28,6 @@ import java.util.zip.GZIPInputStream;
 import io.airlift.compress.zstd.ZstdInputStream;
 import org.tukaani.xz.XZInputStream;
 
-/**
- * Pure-Java OCI/Docker layer and rootfs tarball extractor.
- *
- * Supports gzip, xz, zstd and uncompressed tar, PAX extended headers, GNU long names, symlinks,
- * hardlinks, and OCI whiteouts (.wh.name and .wh..wh..opq). Paths are resolved with guest-style
- * symlink semantics entirely inside the rootfs directory, so absolute symlinks inside an image can
- * never escape into Android's real filesystem.
- */
 public final class TarExtractor {
 
     public interface Progress {
@@ -128,7 +120,6 @@ public final class TarExtractor {
             int mode = (int) (parseNumeric(header, 100, 8) & 07777);
             String linkName = cString(header, 157, 100);
 
-            // Metadata entries that modify the next real entry.
             if (type == 'x' || type == 'g') {
                 if (headerSize > 16 * 1024 * 1024) throw new IOException("PAX header too large");
                 byte[] data = readData(in, (int) headerSize);
@@ -185,14 +176,14 @@ public final class TarExtractor {
             long dataSize = size;
             long paddedSize = dataSize + padding(dataSize);
 
-            // GNU long names apply to the next real entry only.
+            /* GNU long names apply only to the next entry. */
             String longNameForEntry = longName;
             longName = null;
             longLink = null;
 
             List<String> parts = normalizeArchivePath(entryPath);
             if (parts == null || parts.isEmpty()) {
-                // Root directory entry ("./" etc.) or unrepresentable path: consume and ignore.
+                /* Consume skipped entries to preserve block alignment. */
                 skipFully(in, paddedSize, cancel);
                 totalPayload += paddedSize;
                 reportProgress(progress, totalPayload, entryPath, lastProgress, false);
@@ -204,7 +195,7 @@ public final class TarExtractor {
             String baseName = parts.get(parts.size() - 1);
             String parentRel = parts.size() > 1 ? join(parts.subList(0, parts.size() - 1)) : "";
 
-            // OCI whiteouts.
+            /* OCI whiteouts remove files from earlier layers. */
             if (".wh..wh..opq".equals(baseName)) {
                 File parentDir = resolveDirectory(root, parentRel, true);
                 if (parentDir != null && parentDir.isDirectory()) {
@@ -287,7 +278,7 @@ public final class TarExtractor {
                     try {
                         Files.createLink(target.toPath(), source.toPath());
                     } catch (Throwable linkError) {
-                        // Some Android filesystems disallow hardlinks; fall back to a copy.
+                        /* Some Android filesystems reject hardlinks. */
                         if (FileUtilsX.isSymlink(source)) {
                             String targetOfLink = Files.readSymbolicLink(source.toPath()).toString();
                             Files.createSymbolicLink(target.toPath(), java.nio.file.Paths.get(targetOfLink));
@@ -303,12 +294,12 @@ public final class TarExtractor {
                 case '3':
                 case '4':
                 case '6': {
-                    // Device nodes and FIFOs cannot be created by an unprivileged Android app.
+                    /* Device nodes are unavailable to unprivileged apps. */
                     skipFully(in, paddedSize, cancel);
                     break;
                 }
                 case 'S': {
-                    // GNU sparse file. Extremely rare in base images; skip payload safely.
+                    /* Sparse files are unsupported; consume the payload. */
                     skipFully(in, paddedSize, cancel);
                     break;
                 }
@@ -326,7 +317,6 @@ public final class TarExtractor {
                     break;
                 }
                 default: {
-                    // Unknown type: skip payload.
                     skipFully(in, paddedSize, cancel);
                     break;
                 }
@@ -394,7 +384,7 @@ public final class TarExtractor {
         if (length <= 0) return 0;
         int first = data[offset] & 0xff;
         if ((first & 0x80) != 0) {
-            // GNU base-256 encoding.
+            /* GNU base-256 encoding. */
             boolean negative = (first & 0x40) != 0;
             long value = negative ? -1 : 0;
             for (int i = 0; i < length; i++) {
@@ -413,7 +403,7 @@ public final class TarExtractor {
                 continue;
             }
             if (b < '0' || b > '7') {
-                // Tolerate trailing garbage after digits, reject garbage before digits.
+                /* Accept padding only after the numeric field. */
                 if (sawDigit) break;
                 throw new IOException("Invalid octal field in tar header");
             }
@@ -504,7 +494,7 @@ public final class TarExtractor {
         return map;
     }
 
-    /** Normalizes an archive path into safe components; returns null if impossible or unsafe. */
+    /* Return null for paths that escape the guest root. */
     static List<String> normalizeArchivePath(String path) {
         if (path == null) return null;
         if (path.indexOf('\0') >= 0) return null;
@@ -515,7 +505,7 @@ public final class TarExtractor {
             if (seg.isEmpty() || ".".equals(seg)) continue;
             if ("..".equals(seg)) {
                 if (!parts.isEmpty()) parts.remove(parts.size() - 1);
-                else return null; // attempts to escape root
+                else return null;
                 continue;
             }
             if (seg.length() > 255) return null;
@@ -534,10 +524,6 @@ public final class TarExtractor {
         return sb.toString();
     }
 
-    /**
-     * Resolves a directory path inside root using guest-style symlink semantics. Absolute symlink
-     * targets are interpreted relative to the rootfs root, never Android's host "/".
-     */
     private static File resolveDirectory(File root, String relative, boolean create) throws IOException {
         if (relative == null || relative.isEmpty()) return root;
         List<String> parts = normalizeArchivePath(relative);
@@ -553,10 +539,7 @@ public final class TarExtractor {
         return new File(parent, parts.get(parts.size() - 1));
     }
 
-    /**
-     * Walks path components from root, expanding existing symlinks as the guest would (absolute
-     * targets are rooted at rootfs). The returned File is guaranteed to be within root.
-     */
+    /* Absolute symlinks resolve from the guest root. */
     private static File resolveComponents(File root, List<String> initialParts, boolean createDirs) throws IOException {
         List<String> pending = new ArrayList<>(initialParts);
         List<String> resolved = new ArrayList<>();
@@ -576,26 +559,22 @@ public final class TarExtractor {
                 List<String> targetParts = new ArrayList<>();
                 String t = target.replace('\\', '/');
                 if (t.startsWith("/")) {
-                    // Absolute guest symlink: restart from rootfs root.
                     resolved.clear();
                     while (t.startsWith("/")) t = t.substring(1);
                 }
-                // Relative targets stay relative to the symlink's parent directory, which is
-                // already represented by "resolved" (the symlink component has not been added).
+                /* resolved still names the symlink's parent. */
                 for (String seg : t.split("/")) {
                     if (!seg.isEmpty() && !".".equals(seg)) targetParts.add(seg);
                 }
-                // Prepend expanded target before remaining pending components.
                 pending.addAll(0, targetParts);
                 continue;
             }
             if (candidate.exists()) {
                 if (!candidate.isDirectory()) {
                     if (!createDirs) {
-                        // A non-directory in the middle of a path: treat as non-existent for links.
                         throw new IOException("Not a directory: " + buildPath(root, resolved) + "/" + component);
                     }
-                    // Replace a file with a directory when a later layer does so.
+                    /* A later layer may replace a file with a directory. */
                     removeExisting(candidate);
                     FileUtilsX.mkdirs(candidate);
                 }
@@ -603,7 +582,7 @@ public final class TarExtractor {
                 FileUtilsX.mkdirs(candidate);
                 FileUtilsX.chmod(candidate, 0755);
             } else {
-                // For hardlink resolution, remaining path may not exist yet; just build it.
+                /* A hardlink target may appear later in the archive. */
             }
             resolved.add(component);
         }

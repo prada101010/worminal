@@ -5,6 +5,7 @@ A lightweight, rootless Linux terminal for Android 8.0 and newer, with an Englis
 - Termux terminal emulator and view, extra keys, hardware shortcuts and multiple sessions.
 - Material You dynamic colors, light/dark themes and terminal font controls.
 - Debian (glibc) by default, curated distros, Docker Hub search and image references.
+- Distro logos loaded from Docker Hub metadata, with a local cache for offline use. Images without a logo and imported archives use a generic terminal icon.
 - Local or direct-URL rootfs imports: tar, gzip, xz and zstd.
 - Shared `/root` exposed as **Worminal Home** through Android's Storage Access Framework.
 - Network turbo enabled by default: foreground service, wake/Wi-Fi locks and parallel rootfs downloads. Actual speed depends on the network and server.

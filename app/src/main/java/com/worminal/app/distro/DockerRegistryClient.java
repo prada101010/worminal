@@ -14,7 +14,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** Minimal Docker Registry v2 / OCI client for pulling public Docker Hub images. */
 public final class DockerRegistryClient {
 
     public static final class Layer {
@@ -39,7 +38,7 @@ public final class DockerRegistryClient {
         }
     }
 
-    private static final String AUTH_URL = "https://auth.docker.io/token?service=registry.docker.io&scope=repository:";
+    private static final String AUTH_URL = "https://auth.docker.io/token?service=registry.docker.io&scope=";
     private static final String REGISTRY = "https://registry-1.docker.io/v2/";
 
     private static final String ACCEPT_INDEX =
@@ -77,7 +76,14 @@ public final class DockerRegistryClient {
         Map<String, String> headers = new LinkedHashMap<>();
         headers.put("Authorization", "Bearer " + token);
         headers.put("Accept", accept);
-        String body = Http.getString(url, headers);
+        String body;
+        try {
+            body = Http.getString(url, headers);
+        } catch (Http.StatusException e) {
+            if (e.statusCode != 401) throw e;
+            headers.put("Authorization", "Bearer " + getToken(apiRepo));
+            body = Http.getString(url, headers);
+        }
         try {
             return new JSONObject(body);
         } catch (Exception e) {
@@ -85,14 +91,10 @@ public final class DockerRegistryClient {
         }
     }
 
-    /**
-     * Resolves an image tag to the layer list for the device's architecture.
-     */
     public static ResolvedImage resolve(String apiRepo, String tag, String token, String abi) throws IOException {
         JSONObject manifest = fetchManifestJson(apiRepo, tag, token, ACCEPT_INDEX);
 
         if (manifest.has("manifests")) {
-            // Multi-platform OCI index or Docker manifest list.
             JSONArray manifests = manifest.optJSONArray("manifests");
             String wantArch = WorminalDirs.ociArchitecture(abi);
             String wantVariant = WorminalDirs.ociVariant(abi);

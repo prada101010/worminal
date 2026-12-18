@@ -7,7 +7,6 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.Map;
 
-/** Tiny HTTP helper with manual redirects that safely drops Authorization across hosts. */
 public final class Http {
 
     public static final String USER_AGENT = "Worminal/1.0 (Android)";
@@ -16,16 +15,29 @@ public final class Http {
 
     private Http() {}
 
+    public static final class StatusException extends IOException {
+        public final int statusCode;
+
+        private StatusException(int statusCode, String endpoint, String detail) {
+            super("HTTP " + statusCode + " from " + endpoint
+                + (detail.isEmpty() ? "" : ": " + detail));
+            this.statusCode = statusCode;
+        }
+    }
+
+    public static StatusException statusError(HttpURLConnection conn) throws IOException {
+        URL url = conn.getURL();
+        /* Query strings may contain CDN credentials. */
+        return new StatusException(conn.getResponseCode(), url.getHost() + url.getPath(),
+            trimError(readError(conn)));
+    }
+
     public static HttpURLConnection open(String url, String method, Map<String, String> headers, String range)
         throws IOException {
         return open(url, method, headers, range, DEFAULT_CONNECT_TIMEOUT, DEFAULT_READ_TIMEOUT);
     }
 
-    /**
-     * Opens a connection and follows up to 8 redirects manually. Authorization is dropped when a
-     * redirect points to a different host; Range is preserved so ranged blob downloads survive
-     * registry redirects to CDN storage.
-     */
+    /* Drop credentials across hosts, but retain Range for registry CDN redirects. */
     public static HttpURLConnection open(String url, String method, Map<String, String> headers, String range,
                                          int connectTimeoutMs, int readTimeoutMs) throws IOException {
         URL current = new URL(url);
@@ -119,8 +131,7 @@ public final class Http {
         try {
             int code = conn.getResponseCode();
             if (code < 200 || code >= 300) {
-                String error = readError(conn);
-                throw new IOException("HTTP " + code + (error.isEmpty() ? "" : ": " + trimError(error)));
+                throw statusError(conn);
             }
             return readBody(conn);
         } finally {

@@ -26,7 +26,6 @@ import com.worminal.app.util.HomeAccess;
 import com.worminal.app.util.Prefs;
 import com.worminal.app.util.ThemeManager;
 
-/** App settings: Material You theme/palette, terminal behavior, network turbo and SAF storage. */
 public class SettingsActivity extends AppCompatActivity {
 
     private Prefs prefs;

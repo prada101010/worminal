@@ -20,10 +20,6 @@ import com.worminal.app.util.ThemeManager;
 import java.util.EnumMap;
 import java.util.Map;
 
-/**
- * Termux-style extra keys row with one-shot (tap) and locked (long-press) CTRL / ALT / FN / SHIFT
- * modifiers.
- */
 public final class ExtraKeysBar {
 
     public interface Host {
@@ -97,7 +93,6 @@ public final class ExtraKeysBar {
     private void build() {
         container.removeAllViews();
         modButtons.clear();
-        // Build order: ESC, CTRL, ALT, FN, SHIFT, then regular keys.
         addKey(context.getString(R.string.key_esc), KeyEvent.KEYCODE_ESCAPE);
         addModifier(R.string.key_ctrl, Mod.CTRL);
         addModifier(R.string.key_alt, Mod.ALT);
@@ -237,17 +232,12 @@ public final class ExtraKeysBar {
         return states.get(Mod.ALT).locked;
     }
 
-    /** Clears any one-shot (non-locked) modifiers after a key was processed. */
+    /* Locked modifiers survive key presses. */
     public void consumeOneShot() {
-        boolean changed = false;
         for (Mod mod : Mod.values()) {
             if (states.get(mod).consumeOneShot()) {
                 updateModifierButton(mod);
-                changed = true;
             }
-        }
-        if (changed) {
-            // no-op, kept for clarity
         }
     }
 
