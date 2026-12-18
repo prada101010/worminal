@@ -7,7 +7,6 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.KeyEvent;
-import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
 
@@ -102,11 +101,11 @@ public final class ExtraKeysBar {
         addKey(context.getString(R.string.key_esc), KeyEvent.KEYCODE_ESCAPE);
         addText(R.string.key_slash, "/");
         addText(R.string.key_dash, "-");
-        addText(R.string.key_pipe, "|");
         addKey(context.getString(R.string.key_home), KeyEvent.KEYCODE_MOVE_HOME);
         addKey(context.getString(R.string.key_up), KeyEvent.KEYCODE_DPAD_UP);
         addKey(context.getString(R.string.key_end), KeyEvent.KEYCODE_MOVE_END);
         addKey(context.getString(R.string.key_pgup), KeyEvent.KEYCODE_PAGE_UP);
+        addKey(context.getString(R.string.key_del), KeyEvent.KEYCODE_FORWARD_DEL);
         newRow();
         addKey(context.getString(R.string.key_tab), KeyEvent.KEYCODE_TAB);
         addModifier(R.string.key_ctrl, Mod.CTRL);
@@ -125,11 +124,6 @@ public final class ExtraKeysBar {
             host.onKeyboardToggle();
         });
         row.addView(keyboard);
-        newRow();
-        addModifier(R.string.key_fn, Mod.FN);
-        addModifier(R.string.key_shift, Mod.SHIFT);
-        addKey(context.getString(R.string.key_ins), KeyEvent.KEYCODE_INSERT);
-        addKey(context.getString(R.string.key_del), KeyEvent.KEYCODE_FORWARD_DEL);
         refreshTheme();
     }
 

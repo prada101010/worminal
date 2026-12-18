@@ -81,6 +81,23 @@ public class DockerClientTest {
     }
 
     @Test
+    public void pullsWolfiFromChainguardRegistry() throws Exception {
+        DockerRef ref = DockerRef.parse("https://cgr.dev/chainguard/wolfi-base:latest");
+        assertEquals("cgr.dev/chainguard/wolfi-base", ref.apiRepo);
+        replies.add(new Reply(200, "{\"token\":\"wolfi-token\"}"));
+        replies.add(new Reply(200, MANIFEST));
+        String token = DockerRegistryClient.getToken(ref.apiRepo);
+        DockerRegistryClient.resolve(ref.apiRepo, ref.tag, token, "arm64-v8a");
+        assertEquals("cgr.dev", requests.get(0).getURL().getHost());
+        assertEquals("service=cgr.dev&scope=repository:chainguard/wolfi-base:pull",
+            URLDecoder.decode(requests.get(0).getURL().getQuery(), "UTF-8"));
+        assertEquals("https://cgr.dev/v2/chainguard/wolfi-base/manifests/latest",
+            requests.get(1).getURL().toString());
+        assertEquals("https://cgr.dev/v2/chainguard/wolfi-base/blobs/sha256:abc",
+            DockerRegistryClient.blobUrl(ref.apiRepo, "sha256:abc"));
+    }
+
+    @Test
     public void acceptsAccessTokenForCommunityRepository() throws Exception {
         replies.add(new Reply(200, "{\"access_token\":\"community-token\"}"));
         assertEquals("community-token", DockerRegistryClient.getToken("kalilinux/kali-rolling"));
