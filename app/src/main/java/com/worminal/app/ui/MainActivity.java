@@ -188,8 +188,8 @@ public class MainActivity extends AppCompatActivity implements SessionManager.Li
         toolbar.setNavigationOnClickListener(v -> drawerLayout.openDrawer(GravityCompat.START));
 
         terminalView.setTerminalViewClient(viewClient);
-        terminalView.setTypeface(Typeface.MONOSPACE);
         terminalView.setTextSize(prefs.getFontSize());
+        terminalView.setTypeface(Typeface.MONOSPACE);
         terminalView.setTerminalCursorBlinkerRate(prefs.isBlinkCursor() ? BLINK_RATE : 0);
 
         extraKeysBar = new ExtraKeysBar(this, extraKeysContainer, terminalView, this);
