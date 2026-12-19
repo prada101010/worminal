@@ -61,6 +61,7 @@
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center_vertical"
+                        android:minHeight="48dp"
                         android:orientation="horizontal"
                         android:paddingTop="12dp"
                         android:paddingBottom="12dp">
@@ -94,6 +95,7 @@
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center_vertical"
+                        android:minHeight="48dp"
                         android:orientation="horizontal"
                         android:paddingTop="12dp"
                         android:paddingBottom="12dp">
@@ -120,6 +122,7 @@
                         android:background="?attr/colorOutlineVariant" />
 
                     <com.google.android.material.materialswitch.MaterialSwitch
+                        android:minHeight="48dp"
                         android:id="@+id/switch_amoled"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -185,6 +188,7 @@
                         android:id="@+id/seek_font"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:minHeight="48dp"
                         android:layout_marginTop="2dp"
                         android:max="22" />
 
@@ -200,6 +204,7 @@
                         android:textColor="?attr/colorOnSurface" />
 
                     <com.google.android.material.materialswitch.MaterialSwitch
+                        android:minHeight="48dp"
                         android:id="@+id/switch_blink"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -208,6 +213,7 @@
                         android:textColor="?attr/colorOnSurface" />
 
                     <com.google.android.material.materialswitch.MaterialSwitch
+                        android:minHeight="48dp"
                         android:id="@+id/switch_keep_screen"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -216,6 +222,7 @@
                         android:textColor="?attr/colorOnSurface" />
 
                     <com.google.android.material.materialswitch.MaterialSwitch
+                        android:minHeight="48dp"
                         android:id="@+id/switch_extra_keys"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -256,6 +263,7 @@
                     android:paddingBottom="14dp">
 
                     <com.google.android.material.materialswitch.MaterialSwitch
+                        android:minHeight="48dp"
                         android:id="@+id/switch_turbo"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -267,7 +275,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="2dp"
-                        android:lineSpacingExtra="2dp"
+                        android:lineSpacingMultiplier="1.15"
                         android:text="@string/pref_turbo_sub"
                         android:textAppearance="?attr/textAppearanceBodySmall"
                         android:textColor="?attr/colorOnSurfaceVariant" />
@@ -327,7 +335,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:lineSpacingExtra="3dp"
+                        android:lineSpacingMultiplier="1.2"
                         android:text="@string/storage_description"
                         android:textAppearance="?attr/textAppearanceBodySmall"
                         android:textColor="?attr/colorOnSurfaceVariant" />
@@ -365,7 +373,7 @@
                     android:id="@+id/about_text"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:lineSpacingExtra="3dp"
+                    android:lineSpacingMultiplier="1.2"
                     android:padding="16dp"
                     android:textAppearance="?attr/textAppearanceBodySmall"
                     android:textColor="?attr/colorOnSurfaceVariant" />

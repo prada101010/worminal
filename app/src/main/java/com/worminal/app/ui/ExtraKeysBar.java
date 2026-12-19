@@ -186,7 +186,7 @@ public final class ExtraKeysBar {
             com.google.android.material.R.attr.materialButtonOutlinedStyle);
         button.setText(label);
         button.setAllCaps(false);
-        button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+        button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
         button.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         button.setLetterSpacing(0.02f);
         button.setSingleLine(true);
@@ -211,7 +211,7 @@ public final class ExtraKeysBar {
     }
 
     private void sizeKeys() {
-        int width = dp(44);
+        int width = dp(48);
         int height = dp(48);
         for (MaterialButton button : buttons) {
             width = Math.max(width, (int) Math.ceil(button.getPaint().measureText(button.getText().toString())) + dp(12));

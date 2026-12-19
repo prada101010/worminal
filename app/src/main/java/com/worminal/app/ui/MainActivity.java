@@ -8,7 +8,6 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
-import android.text.InputType;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -22,7 +21,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.view.inputmethod.InputMethodManager;
-import android.widget.EditText;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
@@ -110,6 +108,7 @@ public class MainActivity extends AppCompatActivity implements SessionManager.Li
     private long lastBackPress;
     private boolean volumeCtrlDown;
     private boolean volumeFnDown;
+    private int overlayGeneration = 0;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     private final InstallManager.Listener installListener = new InstallManager.Listener() {
@@ -405,12 +404,31 @@ public class MainActivity extends AppCompatActivity implements SessionManager.Li
     }
 
     private void hideOverlay() {
-        stateOverlay.setVisibility(View.GONE);
         stateProgress.setVisibility(View.GONE);
+        int generation = ++overlayGeneration;
+        stateOverlay.animate().cancel();
+        if (stateOverlay.getVisibility() != View.VISIBLE) return;
+        stateOverlay.setClickable(false);
+        stateOverlay.animate().alpha(0f).setDuration(160L).withEndAction(() -> {
+            if (generation != overlayGeneration) return;
+            stateOverlay.setVisibility(View.GONE);
+            updateChrome();
+        }).start();
+    }
+
+    private void showOverlay() {
+        ++overlayGeneration;
+        if (stateOverlay.getVisibility() == View.VISIBLE && stateOverlay.getAlpha() == 1f) return;
+        stateOverlay.animate().cancel();
+        if (stateOverlay.getVisibility() != View.VISIBLE) {
+            stateOverlay.setAlpha(0f);
+            stateOverlay.setVisibility(View.VISIBLE);
+        }
+        stateOverlay.animate().alpha(1f).setDuration(180L).start();
     }
 
     private void showLoadingOverlay(String title, String message) {
-        stateOverlay.setVisibility(View.VISIBLE);
+        showOverlay();
         stateTitle.setText(title);
         stateMessage.setText(message);
         stateProgress.setVisibility(View.VISIBLE);
@@ -422,7 +440,7 @@ public class MainActivity extends AppCompatActivity implements SessionManager.Li
     }
 
     private void showInstallOverlay(InstallManager.State state) {
-        stateOverlay.setVisibility(View.VISIBLE);
+        showOverlay();
         stateTitle.setText(state.title != null ? state.title : getString(R.string.progress_title));
         StringBuilder msg = new StringBuilder();
         if (state.status != null) msg.append(state.status);
@@ -446,7 +464,7 @@ public class MainActivity extends AppCompatActivity implements SessionManager.Li
     }
 
     private void showOnboardingState() {
-        stateOverlay.setVisibility(View.VISIBLE);
+        showOverlay();
         stateTitle.setText(R.string.welcome_title);
         stateMessage.setText(R.string.welcome_message);
         stateProgress.setVisibility(View.GONE);
@@ -461,7 +479,7 @@ public class MainActivity extends AppCompatActivity implements SessionManager.Li
     }
 
     private void showNoSessionState(DistroManager.Distro active) {
-        stateOverlay.setVisibility(View.VISIBLE);
+        showOverlay();
         stateTitle.setText(R.string.no_sessions_title);
         stateMessage.setText(getString(R.string.no_sessions_message) + "\n\n" + active.name + " • " + active.family());
         stateProgress.setVisibility(View.GONE);
@@ -476,7 +494,7 @@ public class MainActivity extends AppCompatActivity implements SessionManager.Li
 
     private void showErrorState(String error) {
         startingSession = false;
-        stateOverlay.setVisibility(View.VISIBLE);
+        showOverlay();
         stateTitle.setText(R.string.start_failed_title);
         String message = error == null || error.trim().isEmpty() ? getString(R.string.error_generic, "unknown") : error;
         stateMessage.setText(message);
@@ -586,15 +604,16 @@ public class MainActivity extends AppCompatActivity implements SessionManager.Li
             tab.setMaxWidth(dp(180));
             tab.setMinWidth(0);
             tab.setMinimumWidth(0);
-            tab.setMinHeight(0);
-            tab.setMinimumHeight(0);
+            tab.setMinHeight(dp(48));
+            tab.setMinimumHeight(dp(48));
             tab.setInsetTop(0);
             tab.setInsetBottom(0);
             tab.setPadding(dp(12), dp(4), dp(12), dp(4));
             tab.setStrokeWidth(0);
-            tab.setCornerRadius(dp(14));
+            tab.setCornerRadius(dp(16));
             tab.setStateListAnimator(null);
             boolean selected = ws == current;
+            tab.setSelected(selected);
             int normalBackground = selected
                 ? ThemeManager.colorPrimaryContainer(this)
                 : ThemeManager.colorSurfaceContainerHigh(this);
@@ -607,12 +626,14 @@ public class MainActivity extends AppCompatActivity implements SessionManager.Li
             int pressedForeground = selected
                 ? ThemeManager.colorOnPrimary(this)
                 : ThemeManager.colorOnPrimaryContainer(this);
-            tab.setBackgroundTintList(new ColorStateList(new int[][] {
-                {android.R.attr.state_pressed}, {}
-            }, new int[] {pressedBackground, normalBackground}));
-            tab.setTextColor(new ColorStateList(new int[][] {
-                {android.R.attr.state_pressed}, {}
-            }, new int[] {pressedForeground, normalForeground}));
+            int[][] states = {
+                {android.R.attr.state_pressed}, {android.R.attr.state_focused},
+                {android.R.attr.state_hovered}, {}
+            };
+            tab.setBackgroundTintList(new ColorStateList(states,
+                new int[] {pressedBackground, pressedBackground, pressedBackground, normalBackground}));
+            tab.setTextColor(new ColorStateList(states,
+                new int[] {pressedForeground, pressedForeground, pressedForeground, normalForeground}));
             tab.setRippleColor(ColorStateList.valueOf(android.graphics.Color.TRANSPARENT));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -648,22 +669,16 @@ public class MainActivity extends AppCompatActivity implements SessionManager.Li
     private void renameSessionDialog(TerminalSession session) {
         SessionManager.WormSession ws = sessionManager.find(session);
         if (ws == null) return;
-        EditText edit = new EditText(this);
-        edit.setSingleLine(true);
-        edit.setInputType(InputType.TYPE_CLASS_TEXT);
+        View content = getLayoutInflater().inflate(R.layout.dialog_name_input, null);
+        android.widget.EditText edit = content.findViewById(R.id.name_input);
         edit.setText(ws.name);
         edit.setSelectAllOnFocus(true);
-        edit.setHint(R.string.name_hint);
-        int pad = dp(20);
-        LinearLayout wrap = new LinearLayout(this);
-        wrap.setPadding(pad, dp(8), pad, 0);
-        wrap.addView(edit, new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         new MaterialAlertDialogBuilder(this)
             .setTitle(R.string.session_rename_title)
-            .setView(wrap)
+            .setView(content)
             .setPositiveButton(R.string.ok, (d, w) -> {
-                String name = edit.getText().toString().trim();
+                CharSequence value = edit.getText();
+                String name = value == null ? "" : value.toString().trim();
                 if (!name.isEmpty()) {
                     sessionManager.renameSession(session, name);
                     updateChrome();
@@ -679,12 +694,14 @@ public class MainActivity extends AppCompatActivity implements SessionManager.Li
             sessionManager.closeSession(ws.session);
             return;
         }
-        new MaterialAlertDialogBuilder(this)
+        androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(this)
             .setTitle(R.string.session_close_title)
             .setMessage(getString(R.string.session_close_message, ws.name))
             .setPositiveButton(R.string.close, (d, w) -> sessionManager.closeSession(ws.session))
             .setNegativeButton(R.string.cancel, null)
             .show();
+        dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE)
+            .setTextColor(com.worminal.app.util.ThemeManager.colorError(this));
     }
 
     private void createNewSession() {
@@ -1267,9 +1284,14 @@ public class MainActivity extends AppCompatActivity implements SessionManager.Li
             holder.subtitle.setText(getString(running ? R.string.session_subtitle_running : R.string.session_subtitle_exited,
                 ws.distroName == null ? ws.distroId : ws.distroName, family));
             boolean selected = ws == current;
-            holder.title.setTextColor(selected ? ThemeManager.colorPrimary(MainActivity.this)
+            holder.title.setTextColor(selected
+                ? ThemeManager.colorOnSecondaryContainer(MainActivity.this)
                 : ThemeManager.colorOnSurface(MainActivity.this));
+            holder.subtitle.setTextColor(selected
+                ? ThemeManager.colorOnSecondaryContainer(MainActivity.this)
+                : ThemeManager.colorOnSurfaceVariant(MainActivity.this));
             holder.itemView.setActivated(selected);
+            holder.itemView.setSelected(selected);
             holder.itemView.setOnClickListener(v -> {
                 sessionManager.setCurrent(ws.session);
                 drawerLayout.closeDrawer(GravityCompat.START);

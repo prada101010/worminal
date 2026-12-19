@@ -114,6 +114,10 @@ public final class ThemeManager {
         return resolveColor(c, com.google.android.material.R.attr.colorOutlineVariant, isNight(c) ? 0xff49454f : 0xffcac4d0);
     }
 
+    public static int colorError(Context c) {
+        return resolveColor(c, com.google.android.material.R.attr.colorError, isNight(c) ? 0xfff2b8b5 : 0xffb3261e);
+    }
+
     public static String paletteSignature(Context context) {
         Prefs prefs = new Prefs(context);
         boolean night = isNight(context);

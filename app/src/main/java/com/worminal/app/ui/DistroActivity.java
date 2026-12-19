@@ -8,14 +8,11 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.OpenableColumns;
-import android.text.InputType;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
-import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
-import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -90,6 +87,7 @@ public class DistroActivity extends AppCompatActivity implements InstallManager.
     });
     private final Handler main = new Handler(Looper.getMainLooper());
     private int searchGeneration = 0;
+    private int progressGeneration = 0;
     private ActivityResultLauncher<String[]> filePicker;
 
     @Override
@@ -288,12 +286,13 @@ public class DistroActivity extends AppCompatActivity implements InstallManager.
             Toast.makeText(this, getString(R.string.reinstall_distro_running, c.name), Toast.LENGTH_LONG).show();
             return;
         }
-        new MaterialAlertDialogBuilder(this)
+        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
             .setTitle(getString(R.string.reinstall_distro_title, c.name))
             .setMessage(R.string.reinstall_distro_message)
             .setPositiveButton(R.string.reinstall, (d, w) -> installDefaultOrCurated(c))
             .setNegativeButton(R.string.cancel, null)
             .show();
+        tintDestructive(dialog);
     }
 
     private void confirmDelete(DistroManager.Distro d) {
@@ -305,12 +304,13 @@ public class DistroActivity extends AppCompatActivity implements InstallManager.
             Toast.makeText(this, getString(R.string.delete_distro_running, d.name), Toast.LENGTH_LONG).show();
             return;
         }
-        new MaterialAlertDialogBuilder(this)
+        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
             .setTitle(getString(R.string.delete_distro_title, d.name))
             .setMessage(R.string.delete_distro_message)
             .setPositiveButton(R.string.delete, (dlg, which) -> deleteDistro(d))
             .setNegativeButton(R.string.cancel, null)
             .show();
+        tintDestructive(dialog);
     }
 
     private void deleteDistro(DistroManager.Distro d) {
@@ -437,11 +437,12 @@ public class DistroActivity extends AppCompatActivity implements InstallManager.
             final List<String> finalTags = tags;
             final String finalError = error;
             main.post(() -> {
+                boolean stillShowing = loading.isShowing();
                 try {
                     loading.dismiss();
                 } catch (Throwable ignored) {
                 }
-                if (isFinishing() || isDestroyed()) return;
+                if (!stillShowing || isFinishing() || isDestroyed()) return;
                 if (finalError != null || finalTags == null || finalTags.isEmpty()) {
                     new MaterialAlertDialogBuilder(DistroActivity.this)
                         .setTitle(getString(R.string.tags_title, displayRepo))
@@ -561,28 +562,27 @@ public class DistroActivity extends AppCompatActivity implements InstallManager.
     }
 
     private void promptImportName(String defaultName, final NameCallback callback) {
-        EditText edit = new EditText(this);
-        edit.setSingleLine(true);
-        edit.setInputType(InputType.TYPE_CLASS_TEXT);
-        edit.setHint(R.string.name_hint);
+        View content = getLayoutInflater().inflate(R.layout.dialog_name_input, null);
+        TextInputEditText edit = content.findViewById(R.id.name_input);
         edit.setText(defaultName);
         edit.setSelectAllOnFocus(true);
-        int pad = Math.round(20 * getResources().getDisplayMetrics().density);
-        LinearLayout wrap = new LinearLayout(this);
-        wrap.setPadding(pad, 0, pad, 0);
-        wrap.addView(edit, new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         new MaterialAlertDialogBuilder(this)
             .setTitle(R.string.import_name_title)
             .setMessage(R.string.import_name_message)
-            .setView(wrap)
+            .setView(content)
             .setPositiveButton(R.string.ok, (d, w) -> {
-                String name = edit.getText().toString().trim();
+                CharSequence value = edit.getText();
+                String name = value == null ? "" : value.toString().trim();
                 if (name.isEmpty()) name = defaultName;
                 callback.onName(name);
             })
             .setNegativeButton(R.string.cancel, null)
             .show();
+    }
+
+    private void tintDestructive(AlertDialog dialog) {
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+            .setTextColor(ThemeManager.colorError(this));
     }
 
     private void startInstallDocker(String id, String displayName, DockerRef ref) {
@@ -718,7 +718,7 @@ public class DistroActivity extends AppCompatActivity implements InstallManager.
 
     private void updateProgressOverlay(InstallManager.State state) {
         if (state != null && state.running) {
-            progressOverlay.setVisibility(View.VISIBLE);
+            showProgressOverlay();
             progressTitle.setText(state.title != null ? state.title : getString(R.string.progress_title));
             String stage = state.status == null ? "" : state.status;
             if (state.distroName != null && !state.distroName.isEmpty()
@@ -736,10 +736,30 @@ public class DistroActivity extends AppCompatActivity implements InstallManager.
             btnCancelInstall.setEnabled(!state.cancelling);
             btnCancelInstall.setText(state.cancelling ? R.string.progress_cancelling : R.string.cancel);
         } else {
-            progressOverlay.setVisibility(View.GONE);
+            hideProgressOverlay();
             btnCancelInstall.setEnabled(true);
             btnCancelInstall.setText(R.string.cancel);
         }
+    }
+
+    private void showProgressOverlay() {
+        ++progressGeneration;
+        if (progressOverlay.getVisibility() == View.VISIBLE && progressOverlay.getAlpha() == 1f) return;
+        progressOverlay.animate().cancel();
+        if (progressOverlay.getVisibility() != View.VISIBLE) {
+            progressOverlay.setAlpha(0f);
+            progressOverlay.setVisibility(View.VISIBLE);
+        }
+        progressOverlay.animate().alpha(1f).setDuration(160L).start();
+    }
+
+    private void hideProgressOverlay() {
+        int generation = ++progressGeneration;
+        progressOverlay.animate().cancel();
+        if (progressOverlay.getVisibility() != View.VISIBLE) return;
+        progressOverlay.animate().alpha(0f).setDuration(140L).withEndAction(() -> {
+            if (generation == progressGeneration) progressOverlay.setVisibility(View.GONE);
+        }).start();
     }
 
 }

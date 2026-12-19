@@ -34,6 +34,7 @@
 
     <style name="Worminal.DrawerItem" parent="TextAppearance.Material3.BodyLarge">
         <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="android:minHeight">48dp</item>
         <item name="android:paddingStart">20dp</item>
         <item name="android:paddingEnd">20dp</item>
         <item name="android:paddingTop">14dp</item>
@@ -54,7 +55,7 @@
     </style>
 
     <style name="Worminal.Shape.Button" parent="ShapeAppearance.Material3.Corner.Medium">
-        <item name="cornerSize">14dp</item>
+        <item name="cornerSize">16dp</item>
     </style>
 
     <style name="Worminal.TinyButton" parent="Widget.Material3.Button">
