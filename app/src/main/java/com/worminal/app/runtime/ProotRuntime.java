@@ -138,6 +138,8 @@ public final class ProotRuntime {
         FileUtilsX.mkdirs(tmp);
         FileUtilsX.mkdirs(shm);
         FileUtilsX.mkdirs(prootTmp);
+        FileUtilsX.chmod(tmp, 01777);
+        FileUtilsX.chmod(shm, 01777);
 
         String prootPath = proot.getAbsolutePath();
         java.util.List<String> argList = new java.util.ArrayList<>();
@@ -153,9 +155,11 @@ public final class ProotRuntime {
         argList.add("--bind=/proc");
         argList.add("--bind=/sys");
         argList.add("--bind=/dev/urandom:/dev/random");
+        addMissingDevBinds(argList);
         argList.add("--bind=" + home.getAbsolutePath() + ":/root");
         argList.add("--bind=" + tmp.getAbsolutePath() + ":/tmp");
         argList.add("--bind=" + shm.getAbsolutePath() + ":/dev/shm");
+        argList.add(l2sBindArgument(l2s));
         argList.addAll(shell.arguments);
 
         java.util.List<String> envList = new java.util.ArrayList<>();
@@ -177,6 +181,27 @@ public final class ProotRuntime {
 
         return new SessionSpec(prootPath, home.getAbsolutePath(),
             argList.toArray(new String[0]), envList.toArray(new String[0]), guestShell);
+    }
+
+    /* Android does not guarantee /dev/fd or standard stream links. */
+    private static void addMissingDevBinds(java.util.List<String> args) {
+        if (!new File("/dev/fd").exists()) {
+            args.add("--bind=/proc/self/fd:/dev/fd");
+        }
+        String[] names = {"stdin", "stdout", "stderr"};
+        for (int i = 0; i < names.length; i++) {
+            File devLink = new File("/dev", names[i]);
+            File procFd = new File("/proc/self/fd/" + i);
+            if (!devLink.exists() && procFd.exists()) {
+                args.add("--bind=" + procFd.getAbsolutePath() + ":/dev/" + names[i]);
+            }
+        }
+    }
+
+    /* L2S links store host paths, so bind the store at the same guest path. */
+    static String l2sBindArgument(File l2s) {
+        String path = l2s.getAbsolutePath();
+        return "--bind=" + path + ":" + path + "!";
     }
 
     private static String readSmallFile(File file) {

@@ -395,6 +395,8 @@ public final class RootfsInstaller {
         ensureGuestDir(rootfs, "sys", 0755);
         ensureGuestDir(rootfs, "etc", 0755);
         ensureGuestDir(rootfs, "run", 0755);
+        ensureGuestDir(rootfs, "run/lock", 01777);
+        ensureGuestDir(rootfs, "var/run", 0755);
 
         writeGuestFile(rootfs, "etc/resolv.conf", buildResolvConf(context));
         writeGuestFile(rootfs, "etc/hosts",
